@@ -296,15 +296,30 @@ paje-top-fan.is-open .paje-topfan-node {
 
 /* Botão Tesseract dentro da gavetinha original (.paje-topbar-relief) */
 .paje-topbar-relief.is-tesseract {
-  height: calc(var(--paje-topbar-height) + 8px);
-  padding: 2px 0 0;
+  height: calc(var(--paje-topbar-height) + 14px);
+  padding: 4px 0 4px;
   overflow: visible;
+  transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 220ms ease,
+              border-color 220ms ease;
+}
+
+.paje-topbar-relief.is-tesseract:hover,
+.paje-topbar-relief.is-tesseract:focus-visible {
+  height: calc(var(--paje-topbar-height) + 22px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .paje-topbar-relief.is-tesseract canvas {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   display: block;
   background: transparent;
-  transform: translateY(1px);
+  transform: translateY(2px);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.paje-topbar-relief.is-tesseract:hover canvas,
+.paje-topbar-relief.is-tesseract:focus-visible canvas {
+  transform: translateY(5px) scale(1.06);
 }
