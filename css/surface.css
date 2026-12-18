@@ -219,18 +219,42 @@
 [data-icon-style="mono"] :is(.paje-desk-icon-art,.paje-search-art,.dock-art,.paje-dock-shortcut,.paje-app-icon){filter:grayscale(1)}
 [data-icon-style="vivid"] :is(.paje-desk-icon-art,.paje-search-art,.dock-art,.paje-dock-shortcut,.paje-app-icon){filter:saturate(1.55) contrast(1.06)}
 
-/* Lixeira exclusiva da Área de Trabalho com suporte a Drag & Drop */
+/* Lixeira exclusiva da Área de Trabalho + Lixeira do Dock (ícone unificado + Drag & Drop) */
 .paje-desk-icon.is-trash .paje-desk-icon-art {
   position: relative;
-  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  transition: transform 180ms ease, filter 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
 }
 
-.paje-desk-icon.is-trash.is-drop-target .paje-desk-icon-art {
-  transform: scale(1.12);
-  border-color: #ef4444;
-  background: rgba(239, 68, 68, 0.24);
-  box-shadow: 0 0 22px rgba(239, 68, 68, 0.55);
-  color: #fca5a5;
+.paje-trash-img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+  transition: transform 180ms ease, filter 180ms ease;
+}
+
+.paje-desk-icon.is-trash.is-full .paje-trash-img,
+.paje-dock-shortcut[data-library=".Trash"].is-full img:not(.dock-reflection) {
+  filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.55));
+}
+
+.paje-desk-icon.is-trash.is-drop-target .paje-desk-icon-art,
+.paje-dock-shortcut[data-library=".Trash"].is-drop-target {
+  transform: scale(1.16);
+  filter: drop-shadow(0 0 16px rgba(239, 68, 68, 0.85));
+}
+
+.paje-dock-shortcut[data-library=".Trash"] {
+  position: relative;
+}
+
+.paje-dock-trash-badge {
+  top: -2px;
+  right: -2px;
 }
 
 .paje-trash-badge {

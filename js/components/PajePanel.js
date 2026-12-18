@@ -22,7 +22,7 @@ export class PajePanel extends PajeElement {
           </svg>
         </button>
 
-        <div class="paje-tasks" id="paje-tasks"></div><div class="paje-dock-divider"></div><button type="button" class="paje-dock-shortcut" data-library="Downloads" title="Downloads" aria-label="Downloads"><img src="/app/paje/icons/system/places/downloads.svg" alt=""><img class="dock-reflection" src="/app/paje/icons/system/places/downloads.svg" alt="" aria-hidden="true"></button><button type="button" class="paje-dock-shortcut" data-library=".Trash" title="Lixeira" aria-label="Lixeira"><img src="/app/paje/icons/system/places/trash.png" alt=""><img class="dock-reflection" src="/app/paje/icons/system/places/trash.png" alt="" aria-hidden="true"></button>
+        <div class="paje-tasks" id="paje-tasks"></div><div class="paje-dock-divider"></div><button type="button" class="paje-dock-shortcut" data-library="Downloads" title="Downloads" aria-label="Downloads"><img src="/app/paje/icons/system/places/downloads.svg" alt=""><img class="dock-reflection" src="/app/paje/icons/system/places/downloads.svg" alt="" aria-hidden="true"></button><button type="button" class="paje-dock-shortcut" data-library=".Trash" title="Lixeira" aria-label="Lixeira"><img src="/app/paje/icons/system/places/trash.png" alt=""><img class="dock-reflection" src="/app/paje/icons/system/places/trash.png" alt="" aria-hidden="true"><span class="paje-trash-badge paje-dock-trash-badge" id="paje-dock-trash-badge" hidden>0</span></button>
 
 
       </div>
@@ -192,6 +192,62 @@ export class PajePanel extends PajeElement {
         if(this.popup?.getAttribute('aria-label')==='Downloads recentes')this.closePopup();else this.showDownloads(button);
       }else{this.closePopup();this.openLibrary(button.dataset.library);}
     });
+
+    // Drag & Drop + contador de itens na Lixeira do Dock
+    const dockTrash = this.querySelector('[data-library=".Trash"]');
+    if (dockTrash) {
+      const syncDockTrash = async () => {
+        try {
+          const r = await fetch('/api/apps/saci/pastas?path=.Trash', { credentials: 'include', cache: 'no-store' });
+          if (!r.ok) return;
+          const items = await r.json();
+          const count = Array.isArray(items) ? items.length : 0;
+          const badge = dockTrash.querySelector('#paje-dock-trash-badge');
+          if (badge) {
+            badge.textContent = String(count);
+            badge.hidden = count === 0;
+          }
+          dockTrash.classList.toggle('is-full', count > 0);
+          dockTrash.title = count > 0 ? `Lixeira (${count} ${count === 1 ? 'item' : 'itens'})` : 'Lixeira (vazia)';
+        } catch {}
+      };
+      this.listen(dockTrash, 'dragover', (event) => {
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+        dockTrash.classList.add('is-drop-target');
+      });
+      this.listen(dockTrash, 'dragleave', () => dockTrash.classList.remove('is-drop-target'));
+      this.listen(dockTrash, 'drop', async (event) => {
+        event.preventDefault();
+        dockTrash.classList.remove('is-drop-target');
+        let paths = [];
+        try {
+          const raw = event.dataTransfer?.getData('application/x-saci-items');
+          if (raw) paths = JSON.parse(raw);
+        } catch {}
+        if (!paths.length) {
+          const txt = (event.dataTransfer?.getData('text/plain') || '').trim();
+          if (txt) paths = txt.split('\n').map(l => l.trim().replace(/^\/?Workspace\/?/i, '')).filter(Boolean);
+        }
+        if (!paths.length) return;
+        for (const path of paths) {
+          try {
+            await fetch('/api/apps/saci/operacoes', {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'trash', path })
+            });
+          } catch {}
+        }
+        window.dispatchEvent(new Event('paje:trash-changed'));
+        document.querySelectorAll('iframe[src*="/saci/"]').forEach(f => {
+          f.contentWindow?.postMessage({ type: 'saci:refresh' }, '*');
+        });
+      });
+      this.listen(window, 'paje:trash-changed', syncDockTrash);
+      syncDockTrash();
+    }
 
     desktopState.subscribe('launcherOpen', ({ value }) => {
       const start = this.querySelector('#paje-start');

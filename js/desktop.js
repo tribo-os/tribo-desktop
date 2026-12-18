@@ -267,16 +267,10 @@ export class PajeDesktop {
     host.innerHTML = `
       <button type="button" class="paje-desk-icon is-trash" id="paje-desktop-trash" data-trash="true" style="--accent: #ef4444" title="Arraste arquivos aqui para excluir ou dê duplo clique para abrir a Lixeira">
         <span class="paje-desk-icon-art">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="3 6 5 6 21 6"/>
-            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-            <path d="M10 11v6"/>
-            <path d="M14 11v6"/>
-            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-          </svg>
+          <img src="/app/paje/icons/system/places/trash.png" alt="Lixeira" class="paje-trash-img" />
           <span class="paje-trash-badge" id="paje-trash-badge" hidden>0</span>
         </span>
-        <span>Lixeira</span>
+        <span id="paje-trash-label">Lixeira</span>
       </button>
     `;
 
@@ -290,13 +284,19 @@ export class PajeDesktop {
         const items = await res.json();
         const count = Array.isArray(items) ? items.length : 0;
         const badge = trashBtn.querySelector('#paje-trash-badge');
+        const label = trashBtn.querySelector('#paje-trash-label');
         if (badge) {
           badge.textContent = String(count);
           badge.hidden = count === 0;
         }
+        if (label) {
+          label.textContent = count > 0 ? `Lixeira (${count})` : 'Lixeira';
+        }
         trashBtn.classList.toggle('is-full', count > 0);
       } catch {}
     };
+
+    window.addEventListener('paje:trash-changed', refreshTrashCount);
 
     const openTrash = () => {
       const saciApp = APPS.find(a => a.id === 'web-saci' || a.id === 'saci');
@@ -321,7 +321,7 @@ export class PajeDesktop {
           body: JSON.stringify({ action: 'empty' })
         });
         if (res.ok) {
-          await refreshTrashCount();
+          window.dispatchEvent(new Event('paje:trash-changed'));
           document.querySelectorAll('iframe[src*="/saci/"]').forEach(f => {
             f.contentWindow?.postMessage({ type: 'saci:refresh' }, '*');
           });
@@ -398,7 +398,7 @@ export class PajeDesktop {
           });
         } catch {}
       }
-      await refreshTrashCount();
+      window.dispatchEvent(new Event('paje:trash-changed'));
       document.querySelectorAll('iframe[src*="/saci/"]').forEach(f => {
         f.contentWindow?.postMessage({ type: 'saci:refresh' }, '*');
       });
