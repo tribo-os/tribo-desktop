@@ -294,20 +294,43 @@ paje-top-fan.is-open .paje-topfan-node {
   max-width: 92px;
 }
 
-/* Botão Tesseract dentro da gavetinha original (.paje-topbar-relief) */
+/* Mantém laterais da barra superior fixas nos 36px (imunes ao movimento da gavetinha) */
+.paje-topbar-left {
+  grid-column: 1;
+}
+
+.paje-topbar-right {
+  grid-column: 3;
+}
+
+.paje-topbar-left,
+.paje-topbar-right {
+  height: var(--paje-topbar-height);
+  align-self: start;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+/* Botão Tesseract suspenso (position: absolute) — não move os ícones laterais */
 .paje-topbar-relief.is-tesseract {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1005;
+  margin-top: 1px;
   height: calc(var(--paje-topbar-height) + 14px);
-  padding: 4px 0 4px;
+  padding: 4px 0;
   overflow: visible;
-  transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 220ms ease,
-              border-color 220ms ease;
+  transition: height 420ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 320ms ease;
 }
 
 .paje-topbar-relief.is-tesseract:hover,
 .paje-topbar-relief.is-tesseract:focus-visible {
-  height: calc(var(--paje-topbar-height) + 22px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+  height: calc(var(--paje-topbar-height) + 38px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52), inset 0 -1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .paje-topbar-relief.is-tesseract canvas {
@@ -316,10 +339,10 @@ paje-top-fan.is-open .paje-topfan-node {
   display: block;
   background: transparent;
   transform: translateY(2px);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .paje-topbar-relief.is-tesseract:hover canvas,
 .paje-topbar-relief.is-tesseract:focus-visible canvas {
-  transform: translateY(5px) scale(1.06);
+  transform: translateY(14px) scale(1.14);
 }
