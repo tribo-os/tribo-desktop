@@ -292,12 +292,19 @@ export class PajeDesktop {
       } catch {}
     };
 
-    globalEventBus.on('paje:trash-changed', refreshTrashCount);
-    window.addEventListener('message', (event) => {
-      if (event.data?.type === 'paje:trash-changed') {
-        globalEventBus.emit('paje:trash-changed');
-      }
-    });
+    if (!this._trashBusBound) {
+      this._trashBusBound = true;
+      globalEventBus.on('paje:trash-changed', refreshTrashCount);
+      window.addEventListener('message', (event) => {
+        if (event.data?.type === 'paje:trash-changed') {
+          globalEventBus.emit('paje:trash-changed');
+        } else if (event.data?.type === 'paje:drag-start' && Array.isArray(event.data.paths)) {
+          window.__pajeDraggedPaths = event.data.paths;
+        } else if (event.data?.type === 'paje:drag-end') {
+          setTimeout(() => { window.__pajeDraggedPaths = []; }, 250);
+        }
+      });
+    }
 
     const openTrash = () => {
       const saciApp = APPS.find(a => a.id === 'web-saci' || a.id === 'saci');
@@ -388,21 +395,27 @@ export class PajeDesktop {
           paths = txt.split('\n').map(line => line.trim().replace(/^\/?Workspace\/?/i, '')).filter(Boolean);
         }
       }
-      if (!paths.length) return;
-      for (const path of paths) {
-        try {
-          await fetch('/api/apps/saci/operacoes', {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'trash', path })
-          });
-        } catch {}
+      if (!paths.length && Array.isArray(window.__pajeDraggedPaths) && window.__pajeDraggedPaths.length) {
+        paths = [...window.__pajeDraggedPaths];
       }
-      globalEventBus.emit('paje:trash-changed');
-      document.querySelectorAll('iframe[src*="/saci/"]').forEach(f => {
-        f.contentWindow?.postMessage({ type: 'saci:refresh' }, '*');
-      });
+      window.__pajeDraggedPaths = [];
+      if (!paths.length) return;
+      const saciFrames = [...document.querySelectorAll('iframe[src*="/saci/"]')];
+      if (saciFrames.length) {
+        saciFrames[0].contentWindow?.postMessage({ type: 'saci:trash-items', paths }, '*');
+      } else {
+        for (const path of paths) {
+          try {
+            await fetch('/api/apps/saci/operacoes', {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'trash', path })
+            });
+          } catch {}
+        }
+        globalEventBus.emit('paje:trash-changed');
+      }
     });
 
     refreshTrashCount();

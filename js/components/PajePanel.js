@@ -229,21 +229,27 @@ export class PajePanel extends PajeElement {
           const txt = (event.dataTransfer?.getData('text/plain') || '').trim();
           if (txt) paths = txt.split('\n').map(l => l.trim().replace(/^\/?Workspace\/?/i, '')).filter(Boolean);
         }
-        if (!paths.length) return;
-        for (const path of paths) {
-          try {
-            await fetch('/api/apps/saci/operacoes', {
-              method: 'POST',
-              credentials: 'include',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ action: 'trash', path })
-            });
-          } catch {}
+        if (!paths.length && Array.isArray(window.__pajeDraggedPaths) && window.__pajeDraggedPaths.length) {
+          paths = [...window.__pajeDraggedPaths];
         }
-        globalEventBus.emit('paje:trash-changed');
-        document.querySelectorAll('iframe[src*="/saci/"]').forEach(f => {
-          f.contentWindow?.postMessage({ type: 'saci:refresh' }, '*');
-        });
+        window.__pajeDraggedPaths = [];
+        if (!paths.length) return;
+        const saciFrames = [...document.querySelectorAll('iframe[src*="/saci/"]')];
+        if (saciFrames.length) {
+          saciFrames[0].contentWindow?.postMessage({ type: 'saci:trash-items', paths }, '*');
+        } else {
+          for (const path of paths) {
+            try {
+              await fetch('/api/apps/saci/operacoes', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'trash', path })
+              });
+            } catch {}
+          }
+          globalEventBus.emit('paje:trash-changed');
+        }
       });
       globalEventBus.on('paje:trash-changed', syncDockTrash);
       syncDockTrash();
