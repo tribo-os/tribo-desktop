@@ -242,10 +242,24 @@
   filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.55));
 }
 
+.paje-desk-icon.is-trash,
+.paje-desk-icon.is-trash:hover,
+.paje-desk-icon.is-trash:focus,
+.paje-desk-icon.is-trash.is-drop-target {
+  background: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 .paje-desk-icon.is-trash.is-drop-target .paje-desk-icon-art,
 .paje-dock-shortcut[data-library=".Trash"].is-drop-target {
   transform: scale(1.16);
-  filter: drop-shadow(0 0 16px rgba(239, 68, 68, 0.85));
+  background: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.85));
 }
 
 .paje-dock-shortcut[data-library=".Trash"] {
