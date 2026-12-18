@@ -3,7 +3,7 @@
   "uuid": "7a3c9e12-b4f0-5d81-a2c6-e8f0914b3d22",
   "id": "tribo-os--7a3c9e12b4f05d81a2c6e8f0914b3d22",
   "nome": "Tribo Desktop",
-  "versao": "1.0.2",
+  "versao": "1.0.3",
   "categoria": "Sistema",
   "descricao": "Área de trabalho do Tribo OS (barra superior, leque Tesseract 4D, dock, janelas e HUD) atualizável pela Loja.",
   "licenca": "BSD-2-Clause",
@@ -15,6 +15,6 @@
   "dependencias": [],
   "permissoes": [],
   "mimeTypes": [],
-  "pacote": "pacotes/tribo-os--7a3c9e12b4f05d81a2c6e8f0914b3d22-e20229040f2ef6fd8672c1fb9ee3db5dc1373173df0f52410c26db082c350672.zip",
-  "sha256": "e20229040f2ef6fd8672c1fb9ee3db5dc1373173df0f52410c26db082c350672"
+  "pacote": "pacotes/tribo-os--7a3c9e12b4f05d81a2c6e8f0914b3d22-7b98b732742c73362e26eaa069c4131691f773c2be0e73b36e006b45c3a251c8.zip",
+  "sha256": "7b98b732742c73362e26eaa069c4131691f773c2be0e73b36e006b45c3a251c8"
 }

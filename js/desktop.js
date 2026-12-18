@@ -502,8 +502,12 @@ async function refreshApps() {
   for(let i=APPS.length-1;i>=0;i--){
     if(APPS[i].id.startsWith('web-')&&!installed.some(a=>'web-'+a.id===APPS[i].id))APPS.splice(i,1);
   }
+  const NATIVE_OVERRIDE_IDS = new Set([
+    'tribo-os--46e84829dab14474aef30cfd8e479756', // Terminal (servido nativamente em /terminal/)
+    'tribo-os--7a3c9e12b4f05d81a2c6e8f0914b3d22', // Tribo Desktop (servido nativamente em /app/paje/)
+  ]);
   const prefix=getAppOrigin();
-  for(const app of apps.filter(item=>item.modo && /^[a-z][a-z0-9-]*$/.test(item.id))) {
+  for(const app of apps.filter(item=>item.modo && /^[a-z][a-z0-9-]*$/.test(item.id) && !NATIVE_OVERRIDE_IDS.has(item.id))) {
     const id='web-'+app.id;
     const url=prefix+(app.modo==='desenvolvimento'?'/live':'')+'/app/'+app.id+'/index.html';
     let entry=appById(id);
