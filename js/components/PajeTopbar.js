@@ -20,7 +20,7 @@ const desktopNames={'pt-BR':'Tribo','en-US':'Tribo','es-ES':'Tribo'};
 class PajeTopbar extends HTMLElement {
   connectedCallback() {
     this.registeredMenus=new Map();
-    this.innerHTML=`<header class="paje-topbar"><div class="paje-topbar-left"><div class="paje-topbar-focus" aria-live="polite"><img hidden alt=""><span></span></div><nav class="paje-topbar-menu" aria-label="Menu do aplicativo"></nav></div><button type="button" class="paje-topbar-relief is-tesseract" id="paje-topfan-open" title="Menu Radial Tribo (Tesseract)" aria-label="Menu Radial Tribo"><canvas id="paje-topbar-tesseract" width="34" height="34"></canvas></button><div class="paje-topbar-right"><div class="paje-privacy" aria-live="polite" hidden></div>        <div class="paje-tray"><button type="button" class="paje-tray-btn" id="paje-camera-toggle" title="Câmera" aria-label="Câmera" aria-expanded="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
+    this.innerHTML=`<header class="paje-topbar"><div class="paje-topbar-left"><div class="paje-topbar-focus" aria-live="polite"><img hidden alt=""><span></span></div><nav class="paje-topbar-menu" aria-label="Menu do aplicativo"></nav></div><button type="button" class="paje-topbar-relief is-tesseract" id="paje-topfan-open" title="Menu Radial Tribo (Tesseract)" aria-label="Menu Radial Tribo"><canvas id="paje-topbar-tesseract" width="42" height="42"></canvas></button><div class="paje-topbar-right"><div class="paje-privacy" aria-live="polite" hidden></div>        <div class="paje-tray"><button type="button" class="paje-tray-btn" id="paje-camera-toggle" title="Câmera" aria-label="Câmera" aria-expanded="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
           <div role="group" aria-label="Assistentes de IA" style="display:flex;align-items:center;gap:2px">
             ${[['muse','Muse da Meta','png'], ['claude','Claude','png'], ['chatgpt','ChatGPT','svg'], ['gemini','Gemini','svg']].map(([id,name,format]) =>
               `<button type="button" class="paje-tray-btn" data-assistente="${id}" title="${name} · abrir ou recolher" aria-label="${name} · abrir ou recolher"><img src="/app/paje/icons/assistentes/${id}.${format}" width="18" height="18" alt="" /></button>`).join('')}
@@ -100,12 +100,12 @@ class PajeTopbar extends HTMLElement {
     topfanBtn.onclick = () => window.dispatchEvent(new Event('paje:top-fan-toggle'));
     const tessCanvas = this.querySelector('#paje-topbar-tesseract');
     if (tessCanvas) {
-      const tessCtx = setupTesseractCanvas(tessCanvas, 34);
+      const tessCtx = setupTesseractCanvas(tessCanvas, 42);
       const tickTopbarTesseract = now => {
         if (!tessCanvas.isConnected) return;
         if (!document.hidden) {
-          const proj = projectTesseract(34, now * 0.001, 0.19);
-          drawTesseractEdges(tessCtx, 34, proj, '#f3b53f', 'all', 1.15);
+          const proj = projectTesseract(42, now * 0.001, 0.145);
+          drawTesseractEdges(tessCtx, 42, proj, '#f3b53f', 'all', 1.1);
         }
         requestAnimationFrame(tickTopbarTesseract);
       };

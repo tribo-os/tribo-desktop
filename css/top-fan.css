@@ -296,13 +296,15 @@ paje-top-fan.is-open .paje-topfan-node {
 
 /* Botão Tesseract dentro da gavetinha original (.paje-topbar-relief) */
 .paje-topbar-relief.is-tesseract {
-  padding: 0;
+  height: calc(var(--paje-topbar-height) + 8px);
+  padding: 2px 0 0;
   overflow: visible;
 }
 
 .paje-topbar-relief.is-tesseract canvas {
-  width: 34px;
-  height: 34px;
+  width: 42px;
+  height: 42px;
   display: block;
   background: transparent;
+  transform: translateY(1px);
 }
