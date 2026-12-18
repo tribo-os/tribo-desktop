@@ -240,12 +240,12 @@ export class PajePanel extends PajeElement {
             });
           } catch {}
         }
-        window.dispatchEvent(new Event('paje:trash-changed'));
+        globalEventBus.emit('paje:trash-changed');
         document.querySelectorAll('iframe[src*="/saci/"]').forEach(f => {
           f.contentWindow?.postMessage({ type: 'saci:refresh' }, '*');
         });
       });
-      this.listen(window, 'paje:trash-changed', syncDockTrash);
+      globalEventBus.on('paje:trash-changed', syncDockTrash);
       syncDockTrash();
     }
 

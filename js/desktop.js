@@ -284,19 +284,20 @@ export class PajeDesktop {
         const items = await res.json();
         const count = Array.isArray(items) ? items.length : 0;
         const badge = trashBtn.querySelector('#paje-trash-badge');
-        const label = trashBtn.querySelector('#paje-trash-label');
         if (badge) {
           badge.textContent = String(count);
           badge.hidden = count === 0;
-        }
-        if (label) {
-          label.textContent = count > 0 ? `Lixeira (${count})` : 'Lixeira';
         }
         trashBtn.classList.toggle('is-full', count > 0);
       } catch {}
     };
 
-    window.addEventListener('paje:trash-changed', refreshTrashCount);
+    globalEventBus.on('paje:trash-changed', refreshTrashCount);
+    window.addEventListener('message', (event) => {
+      if (event.data?.type === 'paje:trash-changed') {
+        globalEventBus.emit('paje:trash-changed');
+      }
+    });
 
     const openTrash = () => {
       const saciApp = APPS.find(a => a.id === 'web-saci' || a.id === 'saci');
@@ -321,7 +322,7 @@ export class PajeDesktop {
           body: JSON.stringify({ action: 'empty' })
         });
         if (res.ok) {
-          window.dispatchEvent(new Event('paje:trash-changed'));
+          globalEventBus.emit('paje:trash-changed');
           document.querySelectorAll('iframe[src*="/saci/"]').forEach(f => {
             f.contentWindow?.postMessage({ type: 'saci:refresh' }, '*');
           });
@@ -398,7 +399,7 @@ export class PajeDesktop {
           });
         } catch {}
       }
-      window.dispatchEvent(new Event('paje:trash-changed'));
+      globalEventBus.emit('paje:trash-changed');
       document.querySelectorAll('iframe[src*="/saci/"]').forEach(f => {
         f.contentWindow?.postMessage({ type: 'saci:refresh' }, '*');
       });
