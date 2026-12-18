@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="tribo-services" content="console">
+  <script src="/app/paje/console.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tribo OS — Área de Trabalho</title>
+  <meta name="description" content="A concha do Tribo OS: modo desktop com janelas e modo futurista com menu circular e HUD de telemetria real.">
+  <link rel="icon" href="/marca/logo.png" type="image/png">
+
+  <!-- Design system do Pajé -->
+  <link rel="stylesheet" href="/paje-ui/css/paje.css">
+
+  <!-- Camada visual do desktop -->
+  <link rel="stylesheet" href="/app/paje/css/desktop.css">
+</head>
+
+<body>
+
+  <div class="paje-desktop" data-mode="desktop">
+    <!-- Área de trabalho: papel de parede e ícones -->
+    <div class="paje-surface" id="paje-surface">
+      <div class="paje-desktop-icons" id="paje-desktop-icons"></div>
+    </div>
+
+    <!-- Janelas das aplicações (compartilhadas pelos dois modos) -->
+    <paje-windows></paje-windows>
+
+    <!-- Modo futurista: menu circular e HUD -->
+    <div class="paje-future" id="paje-future">
+      <paje-hud></paje-hud>
+      <paje-radial></paje-radial>
+    </div>
+
+    <!-- Modo desktop: menu de aplicações e painel -->
+    <paje-launcher></paje-launcher>
+    <paje-panel></paje-panel>
+    <paje-topbar></paje-topbar>
+    <paje-search></paje-search>
+
+    <!-- Administração do sistema: vale nos dois modos -->
+  </div>
+
+  <!--
+    O agente é um VRM desenhado com three.js. As bibliotecas moram em
+    ./vendor: um sistema operacional não pede licença à internet para
+    desenhar a própria cara.
+  -->
+    
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/app/paje/vendor/three/three.module.js",
+      "three/addons/": "/app/paje/vendor/three/addons/",
+      "@pixiv/three-vrm": "/app/paje/vendor/three-vrm/three-vrm.module.js"
+    }
+  }
+  </script>
+
+  <script type="module" src="/app/paje/js/screen-cover.js"></script>
+  <script type="module" src="/app/paje/js/components/BeethovenRecorder.js"></script>
+  <script type="module" src="/app/paje/js/services/VoiceBridge.js"></script>
+  <script type="module" src="/app/paje/js/desktop.js"></script>
+<script src="/app/paje/dev-reload.js"></script>
+<script type="module" src="/app/paje/js/tribo-cursor.js"></script>
+</body>
+
+</html>

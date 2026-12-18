@@ -1,0 +1,247 @@
+/* ==========================================================================
+   Pajé Desktop — Painel de administração do sistema
+
+   Vale nos dois modos e fica acima de tudo: quando um serviço cai, a
+   administração precisa estar alcançável de onde quer que a pessoa esteja.
+   ========================================================================== */
+
+paje-settings {
+  position: absolute;
+  inset: 0;
+  z-index: 900;
+  display: block;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s ease, visibility 0.18s ease;
+}
+
+paje-settings.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.paje-settings-veil {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(6, 7, 9, 0.62);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.paje-settings {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(620px, calc(100vw - var(--paje-space-8)));
+  max-height: min(720px, calc(100vh - var(--paje-space-10)));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform: translate(-50%, -50%) scale(0.98);
+  background-color: var(--desk-chrome);
+  backdrop-filter: var(--desk-glass);
+  -webkit-backdrop-filter: var(--desk-glass);
+  border: 1px solid var(--desk-line);
+  border-radius: var(--paje-radius-xl);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.62);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+paje-settings.is-open .paje-settings {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.paje-settings-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-3);
+  padding: var(--paje-space-3) var(--paje-space-4);
+  border-bottom: 1px solid var(--desk-line);
+  color: var(--paje-color-primary);
+}
+
+.paje-settings-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--desk-ui-lg);
+  font-weight: var(--paje-font-weight-semibold);
+  letter-spacing: 0.02em;
+  color: var(--paje-color-text);
+}
+
+.paje-settings-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--paje-space-4);
+  padding: var(--paje-space-4);
+}
+
+.paje-settings-group {
+  margin: 0;
+  padding: var(--paje-space-3) var(--paje-space-4) var(--paje-space-4);
+  border: 1px solid var(--desk-line);
+  border-radius: var(--paje-radius-lg);
+  background-color: rgba(0, 0, 0, 0.18);
+}
+
+.paje-settings-group legend {
+  padding: 0 var(--paje-space-2);
+  font-size: var(--desk-ui-xs);
+  font-weight: var(--paje-font-weight-semibold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--paje-color-primary);
+}
+
+/* ---------------------------------- campos ---------------------------------- */
+
+.paje-field {
+  display: grid;
+  grid-template-columns: 132px 1fr auto;
+  align-items: center;
+  gap: var(--paje-space-3);
+  margin-top: var(--paje-space-2);
+  font-size: var(--desk-ui);
+}
+
+.paje-field > span:first-child {
+  color: var(--paje-color-text-muted);
+}
+
+.paje-field input[type="text"],
+.paje-field select {
+  min-width: 0;
+  height: 30px;
+  padding: 0 var(--paje-space-2);
+  border: 1px solid var(--desk-line);
+  border-radius: var(--paje-radius-sm);
+  background-color: rgba(0, 0, 0, 0.32);
+  font-size: var(--desk-ui);
+  font-family: var(--paje-font-mono);
+  color: var(--paje-color-text);
+}
+
+.paje-field select {
+  font-family: var(--paje-font-sans);
+  cursor: pointer;
+}
+
+.paje-field select option {
+  background-color: #141517;
+  color: var(--paje-color-text);
+}
+
+.paje-field input[type="text"]:focus,
+.paje-field select:focus {
+  outline: none;
+  border-color: var(--paje-color-primary);
+}
+
+.paje-field input[type="range"] {
+  accent-color: var(--paje-color-primary);
+  cursor: pointer;
+}
+
+.paje-field output {
+  min-width: 108px;
+  text-align: right;
+  font-size: var(--desk-ui-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--paje-color-text-muted);
+}
+
+/* O ponto é o estado real do serviço, vindo de /api/health. */
+.paje-field-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: var(--paje-color-border);
+  box-shadow: none;
+}
+
+.paje-field-dot[data-on="true"] {
+  background-color: var(--paje-color-success);
+  box-shadow: 0 0 8px var(--paje-color-success);
+}
+
+.paje-field-dot[data-on="false"] {
+  background-color: var(--paje-color-danger);
+  box-shadow: 0 0 8px rgba(231, 76, 60, 0.6);
+}
+
+.paje-field-note {
+  margin: var(--paje-space-2) 0 0;
+  font-size: var(--desk-ui-sm);
+  color: var(--paje-color-text-muted);
+}
+
+.paje-field-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-2);
+  margin-top: var(--paje-space-3);
+}
+
+.paje-field-actions .paje-field-note { margin: 0; }
+
+/* No HUD o botão é um traço discreto sobre vidro; aqui ele é comando, e
+   comando precisa parecer clicável. */
+.paje-settings .paje-hud-btn {
+  height: 30px;
+  padding: 0 var(--paje-space-3);
+  border-color: color-mix(in srgb, var(--paje-color-primary) 55%, transparent);
+  background-color: color-mix(in srgb, var(--paje-color-primary) 14%, transparent);
+  color: var(--paje-color-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.paje-settings .paje-hud-btn:hover:not(:disabled) {
+  border-color: var(--paje-color-primary);
+  background-color: color-mix(in srgb, var(--paje-color-primary) 28%, transparent);
+  color: #FFFFFF;
+}
+
+.paje-settings .paje-hud-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.paje-settings-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--paje-space-3);
+  padding: var(--paje-space-2) var(--paje-space-4);
+  border-top: 1px solid var(--desk-line);
+  font-size: var(--desk-ui-sm);
+  color: var(--paje-color-text-muted);
+}
+
+.paje-settings-foot code {
+  font-family: var(--paje-font-mono);
+  color: var(--paje-color-text);
+}
+
+@media (max-width: 620px) {
+  .paje-field {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .paje-field output { text-align: left; }
+}
+.paje-wallpaper-picker{position:relative;min-width:0}
+.paje-wallpaper-picker button{display:block;text-align:left;width:100%;min-height:30px;padding:var(--paje-space-1) var(--paje-space-2);border-radius:var(--paje-radius-sm);color:var(--paje-color-text);cursor:pointer}
+.paje-wallpaper-picker>[data-wallpaper-toggle]{border:1px solid var(--desk-line);background:var(--desk-sunken)}
+.paje-wallpaper-picker>[data-wallpaper-toggle]::after{content:'⌄';float:right}
+.paje-wallpaper-options{position:absolute;z-index:20;inset:100% 0 auto;padding:4px;background:var(--paje-color-surface-elevated);border:1px solid var(--desk-line);border-radius:var(--paje-radius-md);box-shadow:0 8px 20px #0005}
+.paje-wallpaper-options[hidden]{display:none}
+.paje-wallpaper-options button:hover,.paje-wallpaper-options button[aria-pressed="true"]{background:var(--desk-hover-strong)}

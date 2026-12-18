@@ -1,0 +1,339 @@
+/* ==========================================================================
+   Pajé Desktop — Janelas das aplicações
+   ========================================================================== */
+
+paje-windows {
+  display: block;
+}
+
+/* Um contexto de empilhamento próprio: o z-index que o WindowManager entrega
+   cresce sem parar, e aqui ele fica contido abaixo do painel e dos menus. */
+.paje-windows {
+  position: absolute;
+  inset: 0;
+  z-index: 500;
+  /* O vazio entre janelas pertence à área de trabalho — é lá que o clique com
+     o botão direito troca o papel de parede. */
+  pointer-events: none;
+  transition: opacity var(--desk-mode-ease), visibility var(--desk-mode-ease);
+}
+
+.paje-window {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: auto;
+  background-color: var(--paje-color-bg);
+  border: 1px solid var(--paje-color-border);
+  border-radius: var(--paje-radius-lg);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease,
+              box-shadow var(--paje-transition-normal),
+              border-color var(--paje-transition-normal);
+}
+
+.paje-window.is-active {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--paje-color-border));
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.62),
+              0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* Minimizar esconde sem desmontar: o quadro guarda o estado da aplicação. */
+.paje-window.is-minimized {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(28px) scale(0.94);
+  pointer-events: none;
+}
+
+/* O WindowManager deixa as medidas em linha ao maximizar, então a regra
+   precisa de peso para vencer o atributo `style`. */
+.paje-window.is-maximized {
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: calc(100% - var(--desk-panel-height)) !important;
+  border-radius: 0;
+  border-width: 0 0 1px 0;
+}
+
+/* ------------------------------ barra de título ------------------------------ */
+
+.paje-window-bar {
+  flex: 0 0 auto;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-2);
+  padding: 0 var(--paje-space-1) 0 var(--paje-space-3);
+  background: linear-gradient(180deg, var(--paje-color-surface), var(--paje-color-bg));
+  border-bottom: 1px solid var(--paje-color-border-subtle);
+  cursor: grab;
+  color: var(--paje-color-text-muted);
+}
+
+.paje-window-bar:active {
+  cursor: grabbing;
+}
+
+.paje-window.is-active .paje-window-bar {
+  background: linear-gradient(180deg,
+    var(--paje-color-surface-elevated), var(--paje-color-surface));
+  color: var(--paje-color-text);
+}
+
+.paje-window.is-active .paje-window-bar > paje-symbol {
+  color: var(--accent);
+}
+
+.paje-window-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--desk-ui);
+  font-weight: var(--paje-font-weight-medium);
+}
+
+.paje-window-buttons {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Os botões não têm conteúdo: os sinais são desenhados aqui. */
+.paje-wbtn {
+  position: relative;
+  width: 28px;
+  height: 24px;
+  border-radius: var(--paje-radius-sm);
+  cursor: pointer;
+  color: var(--paje-color-text-muted);
+  transition: background-color var(--paje-transition-fast), color var(--paje-transition-fast);
+}
+
+.paje-wbtn:hover {
+  background-color: var(--desk-hover-strong);
+  color: var(--paje-color-text);
+}
+
+.paje-wbtn.is-close:hover {
+  background-color: var(--paje-color-danger);
+  color: #FFFFFF;
+}
+
+.paje-wbtn::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background-color: currentColor;
+  transform: translate(-50%, -50%);
+}
+
+.paje-wbtn.is-min::before {
+  width: 9px;
+  height: 1.5px;
+}
+
+.paje-wbtn.is-max::before {
+  width: 8px;
+  height: 8px;
+  background-color: transparent;
+  border: 1.5px solid currentColor;
+  border-radius: 1px;
+}
+
+.paje-wbtn.is-close::before,
+.paje-wbtn.is-close::after {
+  width: 11px;
+  height: 1.5px;
+}
+
+.paje-wbtn.is-close::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.paje-wbtn.is-close::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background-color: currentColor;
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+/* -------------------------------- corpo -------------------------------- */
+
+.paje-window-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  /* O design system dá respiro ao corpo de uma janela comum; aqui dentro vive
+     uma aplicação inteira, que precisa do quadro todo. */
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--paje-color-bg);
+}
+
+/* Enquanto a aplicação não terminou de carregar e de ser vestida, o quadro
+   fica coberto — é o que impede a moldura própria dela de piscar. O giro
+   reaproveita a animação `desk-spin`, declarada em radial.css. */
+.paje-window.is-loading .paje-window-body::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-color: var(--paje-color-bg);
+}
+
+/* O giro do carregamento também vale para a janela nativa: ali ele mede o
+   tempo entre pedir o programa e a janela dele aparecer no quadro. */
+.paje-window.is-loading .paje-window-body::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-top-color: var(--accent);
+  animation: desk-spin 0.8s linear infinite;
+}
+
+.paje-window-body iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* ------------------------------ janela nativa ------------------------------ */
+
+/* O corpo de uma janela nativa não tem conteúdo: é o lugar que a página
+   reserva na tela para o i3 encaixar a janela de verdade. O hachurado só
+   aparece nos instantes em que ela não está lá — abrindo, escondida atrás do
+   HUD, ou quando o programa não abriu. */
+.paje-window.is-native .paje-window-body {
+  background-color: var(--paje-color-bg);
+}
+
+.paje-native-hole {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.03) 0 8px,
+    transparent 8px 16px
+  );
+}
+
+.paje-native-state[hidden] { display: none; }
+
+.paje-native-state {
+  padding: var(--paje-space-2) var(--paje-space-3);
+  border: 1px solid var(--paje-color-border);
+  border-radius: var(--paje-radius-full);
+  background-color: rgba(0, 0, 0, 0.4);
+  font-size: var(--desk-ui-sm);
+  color: var(--paje-color-text-muted);
+}
+
+.paje-native-state.is-error {
+  border-color: var(--paje-color-danger);
+  color: var(--paje-color-danger);
+}
+
+/* A barra de uma janela nativa ganha a cor do sistema, não a do aplicativo:
+   quem manda no conteúdo ali é o i3. */
+.paje-window.is-native .paje-window-bar {
+  border-bottom-color: var(--desk-line);
+}
+
+/* O véu cobre o quadro enquanto a janela é arrastada ou redimensionada. Sem
+   ele o ponteiro entra no documento da aplicação e o gesto morre no meio. */
+.paje-window-veil {
+  display: none;
+  position: absolute;
+  inset: 0;
+  cursor: inherit;
+}
+
+.paje-window-veil.is-on {
+  display: block;
+}
+
+.paje-window-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  /* Duas hachuras na diagonal, como em qualquer canto de redimensionamento. */
+  background:
+    linear-gradient(135deg, transparent 42%, var(--paje-color-border) 42% 52%, transparent 52%),
+    linear-gradient(135deg, transparent 66%, var(--paje-color-border) 66% 76%, transparent 76%);
+  opacity: 0.8;
+}
+
+.paje-window.is-maximized .paje-window-grip {
+  display: none;
+}
+
+.paje-window .paje-window-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 13px}
+.paje-window-bar>paje-symbol{display:none}
+.paje-window-title{flex:1;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.paje-window-buttons{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.paje-window .paje-wbtn{width:13px;height:13px;border:0;border-radius:50%;padding:0}
+.paje-window .paje-wbtn.is-close{background:#ff6058;order:-1}
+.paje-window .paje-wbtn.is-min{background:#ffbe43}
+.paje-window .paje-wbtn.is-max{background:#30c84f}
+.paje-wbtn:not(:hover):not(:focus-visible)::before,.paje-wbtn:not(:hover):not(:focus-visible)::after{opacity:0}
+
+.paje-window.is-maximized{top:var(--dock-top,0px)!important;left:var(--dock-left,0px)!important;width:calc(100% - var(--dock-left,0px) - var(--dock-right,0px))!important;height:calc(100% - var(--dock-top,0px) - var(--dock-bottom,var(--desk-panel-height)))!important}
+/* Renderização gráfica prepara sua conexão fora da área de trabalho.
+   O iframe conserva as dimensões para negociar o primeiro quadro. */
+.paje-window.is-opening-graphic{opacity:0!important;pointer-events:none!important}
+
+[data-window-buttons=right] .paje-window .paje-window-bar{flex-direction:row-reverse}
+[data-window-buttons=right] .paje-window-title{text-align:left}
+#tribo-tile-hint{
+  position:absolute;pointer-events:none;box-sizing:border-box;z-index:2147483646;
+  background:color-mix(in srgb,var(--paje-color-primary) 20%,transparent);
+  border:2px solid var(--paje-color-primary);border-radius:var(--paje-radius-lg);
+}
+.tribo-divider{position:absolute;pointer-events:auto;touch-action:none;cursor:col-resize;border-radius:var(--paje-radius-lg)}
+.tribo-divider[data-split=vertical]{cursor:row-resize}
+.tribo-divider:is(:hover,:focus-visible,:active){background:var(--paje-color-primary)}
+.paje-windows:not(.space-mode) .outside-space{visibility:hidden!important;pointer-events:none!important;opacity:0!important}
+.paje-windows.space-mode{background:color-mix(in srgb,var(--paje-color-bg) 68%,transparent);backdrop-filter:blur(16px);pointer-events:auto}
+.space-mode .paje-window:not(.is-opening-graphic){
+ left:0!important;top:0!important;transform-origin:0 0;transform:var(--space-transform)!important;
+ opacity:1!important;visibility:visible!important;pointer-events:none!important;transition:none;z-index:1!important
+}
+.space-overview{position:absolute;inset:0;z-index:10;pointer-events:auto;outline:none;color:var(--paje-color-text);font-size:var(--paje-font-size-sm)}
+.space-rail{display:flex;align-items:center;justify-content:safe center;gap:16px;padding:12px 20px;overflow-x:auto}
+.space-overview button{color:inherit;font:inherit;background:transparent;border:0;cursor:pointer}
+.space-slot{position:relative;flex:none}
+.space-select{display:grid;gap:6px;justify-items:center}
+.space-mini{display:block;position:relative;overflow:hidden;width:clamp(92px,10vw,152px);height:68px;background:var(--paje-color-surface);border:2px solid var(--paje-color-border);border-radius:var(--paje-radius-lg)}
+.space-mini i{position:absolute;background:color-mix(in srgb,var(--paje-color-primary) 35%,var(--paje-color-bg));border:1px solid var(--paje-color-text-muted);border-radius:4px}
+.space-select[aria-pressed=true] .space-mini,.space-slot:hover .space-mini,.space-slot.drop .space-mini{border-color:var(--paje-color-primary)}
+.space-slot.drop .space-mini{background:var(--paje-color-primary)}
+.space-overview .space-remove{position:absolute;right:-2px;top:-5px;border-radius:50%;width:24px;height:24px;background:var(--paje-color-surface-elevated)}
+.space-overview :is(.space-add,.space-done){background:var(--paje-color-surface-elevated);padding:10px 15px;border-radius:var(--paje-radius-lg)}
+.space-overview .space-add{font-size:22px}
+.space-help{text-align:center;color:var(--paje-color-text-muted)}
+.space-card{position:absolute;touch-action:none;border-radius:var(--paje-radius-lg)}
+.space-card:is(:hover,:focus-visible){outline:3px solid var(--paje-color-primary)}
+.space-card span{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--paje-color-surface-elevated);padding:4px 10px;border-radius:var(--paje-radius-md);max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.space-card.dragging{pointer-events:none;background:color-mix(in srgb,var(--paje-color-primary) 25%,transparent);outline:2px solid var(--paje-color-primary)}

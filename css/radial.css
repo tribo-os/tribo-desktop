@@ -1,0 +1,462 @@
+/* ==========================================================================
+   Pajé Desktop — Anel de categorias do modo futurista
+
+   A geometria toda parte de um ponto: `.paje-radial` é uma caixa de tamanho
+   zero no centro da tela, e cada peça se posiciona por rotação a partir dela
+   — `rotate(ângulo) translateY(-raio)`. Centralizar por `margin` negativa, e
+   não por `translate(-50%, -50%)`, é o que mantém essa cadeia limpa: o
+   deslocamento não entra no meio da rotação.
+
+   Girar o anel gira também os rótulos. Por isso cada `.paje-node-inner`
+   desfaz a soma `ângulo + giro` — é o que os mantém de pé enquanto o anel roda.
+   ========================================================================== */
+
+paje-radial {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  /* Só as peças que se clicam recuperam o ponteiro: o resto deixa passar para
+     os cartões do HUD que ficam atrás. */
+  pointer-events: none;
+}
+
+.paje-radial {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  /* Cor de repouso: o select() troca por inline, o collapse() devolve esta. */
+  --accent: var(--paje-color-primary);
+  --spin: 0deg;
+}
+
+/* ------------------------------ anéis e marcações ------------------------------ */
+
+.paje-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.paje-ring.is-outer {
+  width: 520px;
+  height: 520px;
+  margin: -260px 0 0 -260px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 26%, transparent);
+  animation: desk-spin 64s linear infinite;
+}
+
+.paje-ring.is-mid {
+  width: 376px;
+  height: 376px;
+  margin: -188px 0 0 -188px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: 0 0 40px -12px color-mix(in srgb, var(--accent) 45%, transparent) inset;
+}
+
+.paje-ring.is-inner {
+  width: 224px;
+  height: 224px;
+  margin: -112px 0 0 -112px;
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
+  animation: desk-spin-back 38s linear infinite;
+}
+
+.paje-ticks {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+}
+
+.paje-ticks i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 7px;
+  margin: -3.5px 0 0 -0.5px;
+  background-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  transform: rotate(var(--angle)) translateY(-252px);
+}
+
+.paje-ticks i.is-major {
+  height: 13px;
+  margin-top: -6.5px;
+  width: 1.5px;
+  background-color: color-mix(in srgb, var(--accent) 75%, transparent);
+}
+
+/* A varredura: um setor que gira, como num radar. */
+.paje-sweep {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 500px;
+  height: 500px;
+  margin: -250px 0 0 -250px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(from 0deg,
+    transparent 0deg 296deg,
+    color-mix(in srgb, var(--accent) 6%, transparent) 336deg,
+    color-mix(in srgb, var(--accent) 17%, transparent) 359deg,
+    transparent 360deg);
+  animation: desk-spin 6.5s linear infinite;
+}
+
+/* --------------------------------- categorias --------------------------------- */
+
+.paje-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform: rotate(var(--spin));
+  transition: transform 0.85s cubic-bezier(0.22, 0.9, 0.2, 1);
+}
+
+.paje-node {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: rotate(var(--angle)) translateY(calc(-1 * var(--radius)));
+}
+
+/* Contra-giro: desfaz o ângulo da posição e o giro do anel, para o ícone e o
+   rótulo continuarem de pé em qualquer posição. */
+.paje-node-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(calc(-1 * (var(--angle) + var(--spin))));
+  transition: transform 0.85s cubic-bezier(0.22, 0.9, 0.2, 1);
+}
+
+.paje-node-ring {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background:
+    radial-gradient(circle at 50% 34%,
+      color-mix(in srgb, var(--accent) 22%, transparent) 0%,
+      rgba(12, 13, 15, 0.86) 72%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: color-mix(in srgb, var(--accent) 80%, #FFFFFF);
+  transition: transform var(--paje-transition-normal), box-shadow var(--paje-transition-normal),
+              border-color var(--paje-transition-normal), color var(--paje-transition-normal);
+}
+
+.paje-node:hover .paje-node-ring {
+  transform: scale(1.09);
+  border-color: var(--accent);
+  color: #FFFFFF;
+  box-shadow: 0 0 22px -4px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+.paje-node.is-selected .paje-node-ring {
+  transform: scale(1.14);
+  border-color: var(--accent);
+  color: #FFFFFF;
+  background:
+    radial-gradient(circle at 50% 34%,
+      color-mix(in srgb, var(--accent) 52%, transparent) 0%,
+      rgba(12, 13, 15, 0.9) 76%);
+  box-shadow: 0 0 30px -2px color-mix(in srgb, var(--accent) 80%, transparent),
+              0 0 0 5px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* O rótulo sai do fluxo para não deslocar o centro do nó. */
+.paje-node-label {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: var(--desk-ui-sm);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--paje-color-text-muted);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  transition: color var(--paje-transition-normal);
+}
+
+.paje-node:hover .paje-node-label,
+.paje-node.is-selected .paje-node-label {
+  color: #FFFFFF;
+}
+
+/* ----------------------------------- núcleo ----------------------------------- */
+
+.paje-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 140px;
+  height: 140px;
+  margin: -70px 0 0 -70px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--paje-space-1);
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  background:
+    radial-gradient(circle at 50% 30%,
+      color-mix(in srgb, var(--accent) 20%, transparent) 0%,
+      rgba(10, 11, 13, 0.92) 70%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 0 60px -18px color-mix(in srgb, var(--accent) 90%, transparent),
+              0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: box-shadow var(--paje-transition-normal), border-color var(--paje-transition-normal);
+}
+
+.paje-core:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 70px -14px color-mix(in srgb, var(--accent) 100%, transparent);
+}
+
+.paje-core img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+}
+
+.paje-core-label {
+  font-size: var(--desk-ui-sm);
+  font-weight: var(--paje-font-weight-bold);
+  letter-spacing: 0.18em;
+  color: #FFFFFF;
+}
+
+.paje-core-sub {
+  max-width: 108px;
+  text-align: center;
+  font-size: var(--desk-ui-xs);
+  letter-spacing: 0.04em;
+  color: var(--paje-color-text-muted);
+}
+
+/* Pulso de vida do núcleo — o sistema está de pé. */
+.paje-core::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  animation: desk-pulse 3.4s ease-out infinite;
+  pointer-events: none;
+}
+
+/* ----------------------------- anel de aplicações ----------------------------- */
+
+.paje-fan {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+/* A trilha por onde as aplicações se distribuem. O raio vem do PajeRadial,
+   que o calcula a partir de quantas elas são. */
+.paje-fan-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--radius) * 2);
+  height: calc(var(--radius) * 2);
+  margin: calc(var(--radius) * -1) 0 0 calc(var(--radius) * -1);
+  border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--accent) 18%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.paje-fan.is-open .paje-fan-orbit {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Fechada, cada aplicação espera perto do centro; aberta, sai para o seu
+   lugar na trilha, uma depois da outra (o atraso vem do PajeRadial).
+
+   O botão é o próprio ícone, e tem o tamanho dele: é quem recebe o foco do
+   teclado, então precisa de área própria. A `margin` negativa o centra no
+   ponto de origem antes da rotação. */
+.paje-fan-node {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: none;
+  opacity: 0;
+  transform: rotate(var(--angle)) translateY(calc(var(--radius) * -0.55));
+  transition: opacity 0.34s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--delay, 0ms);
+}
+
+.paje-fan.is-open .paje-fan-node {
+  opacity: 1;
+  pointer-events: auto;
+  transform: rotate(var(--angle)) translateY(calc(-1 * var(--radius)));
+}
+
+/* Contra-giro: o ícone e o nome ficam de pé em qualquer ponto da trilha. */
+.paje-fan-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(calc(-1 * var(--angle)));
+}
+
+.paje-fan-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background:
+    radial-gradient(circle at 50% 30%,
+      color-mix(in srgb, var(--accent) 24%, transparent) 0%,
+      rgba(10, 11, 13, 0.9) 72%);
+  color: color-mix(in srgb, var(--accent) 82%, #FFFFFF);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition: transform var(--paje-transition-normal), border-color var(--paje-transition-normal),
+              box-shadow var(--paje-transition-normal);
+}
+
+/* A marca preenche o disco inteiro: recortada no círculo, cada aplicação
+   entra no anel como entra na área de trabalho. */
+.paje-fan-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.paje-fan-node:focus-visible {
+  outline: none;
+}
+
+.paje-fan-node:hover .paje-fan-icon,
+.paje-fan-node:focus-visible .paje-fan-icon {
+  transform: scale(1.12);
+  border-color: var(--accent);
+  box-shadow: 0 0 26px -4px color-mix(in srgb, var(--accent) 80%, transparent),
+              0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.paje-fan-node:active .paje-fan-icon {
+  transform: scale(1.04);
+}
+
+/* O nome sai do fluxo para o ícone ficar exatamente sobre a trilha. */
+.paje-fan-label {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  font-size: var(--desk-ui-sm);
+  font-weight: var(--paje-font-weight-medium);
+  letter-spacing: 0.04em;
+  color: var(--paje-color-text-muted);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  transition: color var(--paje-transition-normal);
+}
+
+.paje-fan-node:hover .paje-fan-label,
+.paje-fan-node:focus-visible .paje-fan-label {
+  color: #FFFFFF;
+}
+
+/* --------------------------------- animações --------------------------------- */
+
+@keyframes desk-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes desk-spin-back {
+  from { transform: rotate(360deg); }
+  to   { transform: rotate(0deg); }
+}
+
+@keyframes desk-pulse {
+  0%        { transform: scale(1); opacity: 0.55; }
+  70%, 100% { transform: scale(1.28); opacity: 0; }
+}
+
+/* Os anéis giram em torno do centro, mas `margin` já os posicionou — logo a
+   animação precisa manter a translação zero e girar sobre o próprio eixo. */
+.paje-ring.is-outer,
+.paje-ring.is-inner,
+.paje-sweep {
+  transform-origin: 50% 50%;
+}
+
+/* O anel tem raio fixo em pixels (o PajeRadial mede em ORBIT/FAN), então em
+   telas menores a figura inteira é reduzida a partir do centro. */
+@media (max-width: 1280px), (max-height: 860px) {
+  .paje-radial { scale: 0.86; }
+}
+
+@media (max-width: 1040px), (max-height: 720px) {
+  .paje-radial { scale: 0.7; }
+}
+
+@media (max-width: 760px), (max-height: 600px) {
+  .paje-radial { scale: 0.56; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paje-ring.is-outer,
+  .paje-ring.is-inner,
+  .paje-sweep,
+  .paje-core::after {
+    animation: none;
+  }
+
+  .paje-orbit,
+  .paje-node-inner,
+  .paje-fan-node {
+    transition-duration: 0.01ms;
+  }
+}

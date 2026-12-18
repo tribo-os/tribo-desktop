@@ -1,0 +1,220 @@
+/* ==========================================================================
+   Pajé Desktop — Concha, papel de parede, ícones e troca de modo
+   ========================================================================== */
+
+.paje-desktop {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  isolation: isolate;
+}
+
+/* ------------------------------ papel de parede ------------------------------ */
+
+/* `.paje-surface` é um cartão no design system. Aqui ela é o chão do sistema,
+   então a herança precisa ser desfeita por inteiro. */
+.paje-desktop .paje-surface {
+  position: absolute;
+  inset: 0;
+  background-color: #0B0B0C;
+  background-image: var(--paje-wallpaper);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: 0;
+  border-radius: 0;
+  transition: filter var(--desk-mode-ease), transform var(--desk-mode-ease);
+}
+
+.paje-live-wallpaper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: transparent;
+}
+
+/* Vinheta: aproxima o centro e mantém o texto dos ícones legível sobre
+   qualquer papel de parede. */
+.paje-surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 42%, transparent 30%, rgba(0, 0, 0, 0.42) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, transparent 26%, rgba(0, 0, 0, 0.44) 100%);
+  transition: opacity var(--desk-mode-ease);
+}
+
+/* --------------------------- ícones da área de trabalho --------------------------- */
+
+.paje-desktop-icons {
+  position: absolute;
+  z-index: 2;
+  top: var(--paje-space-4);
+  left: var(--paje-space-4);
+  bottom: calc(var(--desk-panel-height) + var(--paje-space-4));
+  display: grid;
+  max-width:calc(100% - 2 * var(--paje-space-4));
+  overflow-x:auto;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fill, 92px);
+  justify-content: start;
+  gap: var(--paje-space-1);
+  transition: opacity var(--desk-mode-ease), transform var(--desk-mode-ease);
+}
+
+.paje-desk-icon {
+  width: 92px;
+  height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--paje-space-2);
+  padding: var(--paje-space-2) var(--paje-space-1);
+  border-radius: var(--paje-radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-align: center;
+  font-size: var(--desk-ui-sm);
+  color: #F2F2F2;
+  /* Sombra no texto em vez de caixa: o papel de parede continua visível. */
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  background: transparent;
+  line-height: 18px;
+}
+
+.paje-desk-icon > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paje-desk-icon:focus-visible { outline: none; }
+
+.paje-desk-icon-art {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+
+.paje-desk-icon-art img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+/* Keep artwork at its native layout size even during pointer interaction. */
+.paje-desk-icon:is(:hover,:focus-visible) > span:last-child,
+.paje-search-result[aria-selected="true"] strong {
+  text-decoration: underline;
+  text-decoration-color: var(--paje-color-primary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+.paje-desk-icon:active .paje-desk-icon-art,
+.paje-search-result:active .paje-search-art { opacity: .78; }
+
+/* ------------------------------- modo futurista ------------------------------- */
+
+.paje-future {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--desk-mode-ease), transform var(--desk-mode-ease),
+              visibility var(--desk-mode-ease);
+}
+
+/* Um modo por vez. Quem sai fica invisível mas continua no DOM — é isso que
+   preserva o estado das janelas e do anel entre as trocas. */
+.paje-desktop[data-mode="desktop"] .paje-future {
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(1.06);
+  pointer-events: none;
+}
+
+.paje-desktop[data-mode="futurista"] .paje-panel,
+.paje-desktop[data-mode="futurista"] paje-launcher,
+.paje-desktop[data-mode="futurista"] .paje-desktop-icons {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.paje-desktop[data-mode="futurista"] .paje-panel {
+  transform: translateY(100%);
+}
+
+.paje-desktop[data-mode="futurista"] .paje-desktop-icons {
+  transform: translateX(-24px);
+}
+
+/* As janelas continuam vivas atrás do HUD, apenas fora de alcance: abrir uma
+   aplicação no anel leva de volta ao modo desktop. */
+.paje-desktop[data-mode="futurista"] .paje-windows {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* No modo futurista o papel de parede recua para o fundo da leitura: perde
+   cor, luz e foco. O desenho tribal continua lá, mas deixa de disputar com os
+   números do HUD — que é o que se veio ler. O `scale` a mais existe para o
+   desfoque não deixar borda transparente nas margens. */
+.paje-desktop[data-mode="futurista"] .paje-surface {
+  filter: saturate(0.4) brightness(0.28) contrast(1.05) blur(3px);
+  transform: scale(1.07);
+}
+
+.paje-desktop[data-mode="futurista"] .paje-surface::after {
+  opacity: 0.9;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(230, 126, 34, 0.09) 0%, transparent 52%),
+    radial-gradient(ellipse at 50% 50%, transparent 24%, rgba(0, 0, 0, 0.72) 100%),
+    repeating-linear-gradient(0deg, rgba(230, 126, 34, 0.05) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(90deg, rgba(230, 126, 34, 0.05) 0 1px, transparent 1px 44px);
+}
+
+/* A troca é um gesto: o modo que entra ganha um impulso curto. */
+.paje-desktop.is-switching[data-mode="futurista"] .paje-future {
+  animation: desk-mode-in 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.paje-desktop.is-switching[data-mode="desktop"] .paje-windows,
+.paje-desktop.is-switching[data-mode="desktop"] .paje-desktop-icons {
+  animation: desk-mode-back 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes desk-mode-in {
+  from { opacity: 0; transform: scale(1.1); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes desk-mode-back {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paje-desktop.is-switching .paje-future,
+  .paje-desktop.is-switching .paje-windows,
+  .paje-desktop.is-switching .paje-desktop-icons {
+    animation: none;
+  }
+}
+
+.paje-desk-icon-art,.paje-desk-icon-art img{width:var(--tribo-icon-size,48px);height:var(--tribo-icon-size,48px)}
+.paje-desk-icon{gap:6px;padding-block:4px}
+[data-icon-style="mono"] :is(.paje-desk-icon-art,.paje-search-art,.dock-art,.paje-dock-shortcut,.paje-app-icon){filter:grayscale(1)}
+[data-icon-style="vivid"] :is(.paje-desk-icon-art,.paje-search-art,.dock-art,.paje-dock-shortcut,.paje-app-icon){filter:saturate(1.55) contrast(1.06)}

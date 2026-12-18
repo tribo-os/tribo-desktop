@@ -1,0 +1,46 @@
+/* ==========================================================================
+   Pajé Desktop — Como uma aplicação se veste para viver dentro da concha
+
+   Cada aplicação do Pajé é, sozinha, uma janela inteira: se desenha com
+   recuo, cantos arredondados, sombra e os próprios botões de minimizar,
+   maximizar e fechar. Isso está certo quando ela é aberta direto no
+   navegador — ela é a janela.
+
+   Dentro do desktop ela já está numa janela, a do sistema. Manter a moldura
+   de dentro dá dois conjuntos de botões com estilos diferentes, uma borda
+   dentro da outra e uma aplicação que não preenche o próprio quadro.
+
+   Esta folha é injetada no documento do quadro pelo PajeWindows. Os seletores
+   são genéricos de propósito: toda aplicação do Pajé nomeia a sua janela como
+   `<prefixo>-app-window` e os seus controles como `<prefixo>-window-controls`
+   — então a regra vale para as seis sem citar nenhuma pelo nome, e já vale
+   para as que ainda vierem.
+   ========================================================================== */
+
+/* A aplicação ocupa o quadro inteiro: quem arredonda e sombreia é a janela
+   do sistema, uma camada acima. */
+:root[data-paje-embedded] [class*="-app-window"] {
+  inset: 0;
+  border-width: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Minimizar, maximizar e fechar pertencem à barra do sistema.
+
+   A exceção é `.paje-window-controls`: essa é a janela do design system, que
+   uma aplicação pode desenhar dentro de si — um diálogo, por exemplo. Essa
+   janela é dela, não do sistema, e fica. */
+:root[data-paje-embedded] [class*="-window-controls"]:not(.paje-window-controls) {
+  display: none;
+}
+
+/* Oculta barras extras de wrapper (ex.: .tribo-bar dos apps Craft) quando embarcados em janela do sistema.
+   O modal de Workspace continua funcionando sob demanda ao abrir/salvar/exportar. */
+:root[data-paje-embedded] .tribo-bar {
+  display: none !important;
+}
+:root[data-paje-embedded] #craft-frame {
+  height: 100vh !important;
+  flex: 1 1 100% !important;
+}

@@ -1,0 +1,56 @@
+/* A identidade de foco pertence ao desktop, não à moldura de cada janela. */
+.paje-desktop{--paje-topbar-height:36px}
+.paje-desktop[data-mode="futurista"] > paje-topbar { display: none; }
+.paje-topbar{position:absolute;z-index:1000;inset:0 0 auto;height:var(--paje-topbar-height);display:flex;align-items:center;gap:var(--paje-space-3);padding:0 var(--paje-space-4);background:var(--desk-chrome);backdrop-filter:var(--desk-glass);border-bottom:1px solid var(--desk-line);color:var(--paje-color-text);box-sizing:border-box}
+.paje-topbar-brand{font-size:var(--desk-ui);font-weight:var(--paje-font-weight-medium);letter-spacing:.04em;color:var(--paje-color-text-muted)}
+.paje-topbar-focus{display:flex;align-items:center;gap:var(--paje-space-2);padding:3px var(--paje-space-3);border-radius:var(--paje-radius-lg);background:var(--paje-tab-active-bg,var(--desk-hover));max-width:65%;min-width:0;font-weight:var(--paje-font-weight-medium)}
+.paje-topbar-focus img{width:18px;height:18px;object-fit:contain}
+.paje-topbar-focus img[hidden]{display:none}
+.paje-topbar-focus span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.paje-topbar-space{flex:1}
+.paje-desktop-icons{top:calc(var(--paje-topbar-height) + var(--paje-space-4))}
+.paje-windows{top:var(--paje-topbar-height)}
+[data-dock-position="top"] .paje-panel{top:var(--paje-topbar-height)}
+[data-dock-position="top"][data-dock-compact="true"] .paje-panel{top:calc(var(--paje-topbar-height) + 8px)}
+[data-dock-position="top"] paje-launcher{top:calc(var(--paje-topbar-height) + var(--dock-depth) + 12px)}
+[data-dock-position="left"]:not([data-dock-compact="true"]) .paje-panel,[data-dock-position="right"]:not([data-dock-compact="true"]) .paje-panel{top:var(--paje-topbar-height);height:calc(100% - var(--paje-topbar-height))}
+.paje-topbar-focus{font-size:var(--desk-ui-lg)}
+.paje-topbar-brand{font-size:var(--desk-ui)}
+/* App menu on the left, system status on the right. The centre relief is
+   independent of either group, so it never shifts as focus or status changes. */
+.paje-topbar{display:grid;grid-template-columns:minmax(0,1fr) 110px minmax(0,1fr);gap:var(--paje-space-2);height:var(--paje-topbar-height);padding:0 12px}
+.paje-topbar-left,.paje-topbar-right{display:flex;align-items:center;min-width:0;gap:var(--paje-space-2)}
+.paje-topbar-right{justify-content:flex-end}
+.paje-topbar-focus{flex:0 0 auto;max-width:170px;padding:0 8px;background:none;font-weight:var(--paje-font-weight-semibold,600)}
+.paje-topbar-menu{display:flex;align-items:center;min-width:0;gap:2px;overflow:auto;scrollbar-width:none}
+.paje-topbar-menu button{flex:0 0 auto;white-space:nowrap;padding:5px 8px;border-radius:var(--paje-radius-md);font:inherit;color:var(--paje-color-text);cursor:pointer}
+.paje-topbar-menu button:hover,.paje-topbar-menu button:focus-visible{background:var(--desk-hover-strong)}
+.paje-topbar-relief{align-self:start;justify-self:center;width:100px;height:calc(var(--paje-topbar-height) + 5px);border-radius:0 0 18px 18px;background:linear-gradient(180deg,var(--desk-chrome-solid),var(--paje-color-surface));border:1px solid var(--desk-line);border-top:0;box-shadow:0 4px 10px #0005,inset 0 -1px 0 #ffffff14;display:grid;place-items:center;color:var(--paje-color-text-muted)}
+.paje-topbar-relief svg{width:17px;height:17px;opacity:.85}
+.paje-topbar .paje-tray{flex-direction:row!important;gap:2px!important;padding:0!important;border:0!important;background:none!important;align-self:center!important;margin:0!important}
+.paje-topbar .paje-tray [role="group"]{flex-direction:row!important}
+.paje-topbar .paje-tray-btn{height:28px;padding:0 5px;color:var(--paje-color-text-muted)!important}
+.paje-topbar .paje-clock{min-width:66px;padding-left:5px;border-left:1px solid var(--desk-line);color:var(--paje-color-text)!important}
+.paje-topbar .paje-clock span,.paje-topbar .paje-tray-btn span,.paje-topbar .paje-tray-meters{display:revert!important}
+.paje-privacy{display:flex;align-items:center;gap:5px}
+.paje-privacy[hidden]{display:none}
+.paje-privacy-indicator{font-size:10px;white-space:nowrap;color:var(--paje-color-text);padding:3px 5px;border-radius:var(--paje-radius-sm);background:var(--desk-hover-strong)}
+.paje-privacy-indicator::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#4ed79d;margin-right:5px;box-shadow:0 0 5px #4ed79d}
+.paje-camera-popup{position:absolute;z-index:1100;right:12px;top:calc(var(--paje-topbar-height) + 12px);width:320px;padding:8px;background:var(--desk-chrome-solid);border:1px solid var(--desk-line);border-radius:var(--paje-radius-lg);box-shadow:0 14px 35px #0007}
+.paje-camera-popup[hidden]{display:none}
+@media(max-width:1100px){.paje-topbar{grid-template-columns:minmax(0,1fr) 50px minmax(0,1fr)}.paje-topbar-relief{width:46px}.paje-topbar .paje-tray-btn{padding:0 3px}.paje-topbar .paje-tray-btn span{display:none!important}}
+.paje-topbar .paje-tray-meters{display:flex!important}
+.paje-topbar .paje-tray-btn{min-width:26px;justify-content:center}
+.paje-topbar .paje-tray-btn img{width:18px;height:18px;object-fit:contain}
+.paje-topbar .paje-tray-btn:hover{color:var(--paje-color-primary)!important}
+.paje-topbar .paje-clock span{color:var(--paje-color-text-muted)}
+.paje-topbar-relief{cursor:pointer}
+.paje-topbar-relief:hover,.paje-topbar-relief:focus-visible{color:var(--paje-color-primary)}
+.paje-topbar .paje-power-btn{padding:0 6px;gap:5px;white-space:nowrap}
+.paje-topbar .paje-power-btn span{display:inline!important;text-transform:none;letter-spacing:normal;font-size:var(--desk-ui-sm)}
+.paje-power-popup{position:absolute;top:calc(var(--paje-topbar-height) + 8px);right:10px;z-index:1150;width:190px;display:grid;gap:4px;padding:7px;background:var(--paje-color-surface-elevated);border:1px solid var(--desk-line);border-radius:var(--paje-radius-lg);box-shadow:0 10px 28px #0006;color:var(--paje-color-text)}
+.paje-power-popup[hidden],.paje-power-popup p[hidden]{display:none}
+.paje-power-popup button{padding:9px 12px;text-align:left;border-radius:var(--paje-radius-md);cursor:pointer;font:inherit;color:inherit}
+.paje-power-popup button:hover,.paje-power-popup button:focus-visible{background:var(--desk-hover-strong)}
+.paje-power-popup button[data-power-cancel]{border-top:1px solid var(--desk-line);color:var(--paje-color-text-muted)}
+.paje-power-popup p{padding:6px;color:var(--paje-color-text-muted);font-size:var(--desk-ui-sm)}

@@ -1,0 +1,22 @@
+paje-dock-settings[hidden]{display:none}
+paje-dock-settings{position:absolute;z-index:1200;top:calc(var(--paje-topbar-height) + 14px);right:16px;max-width:calc(100% - 32px);width:380px;max-height:calc(100% - var(--paje-topbar-height) - 110px);display:flex;color:var(--paje-color-text)}
+.dock-settings-card{display:flex;flex-direction:column;width:100%;min-height:0;background:var(--paje-color-surface);border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-lg);box-shadow:0 16px 40px #0007}
+.dock-settings-card header,.dock-settings-card footer{display:flex;align-items:center;justify-content:space-between;gap:var(--paje-space-2);padding:12px 14px;border-bottom:1px solid var(--desk-line)}
+.dock-settings-card header strong,.dock-settings-card header small{display:block}.dock-settings-card header strong{font-size:var(--desk-ui-lg)}.dock-settings-card header small,.dock-settings-note{color:var(--paje-color-text-muted);font-size:var(--desk-ui-sm)}
+.dock-settings-card button{cursor:pointer;color:inherit;background:var(--desk-hover);border:1px solid var(--desk-line);padding:6px 8px;border-radius:var(--paje-radius-md);font:inherit}
+.dock-settings-card button:hover{background:var(--desk-hover-strong)}.dock-settings-card button[aria-pressed="true"]{background:var(--desk-tint);border-color:var(--paje-color-primary)}.dock-settings-card button:disabled{opacity:.35;cursor:default}
+.dock-settings-body{min-height:0;overflow:auto;padding:10px 14px;scrollbar-width:thin}
+.dock-settings-body fieldset{border:0;padding:12px 0 4px;margin:0;border-bottom:1px solid var(--desk-line);min-width:0}
+.dock-settings-body legend{font-weight:600;color:var(--paje-color-text-muted);font-size:var(--desk-ui-sm);padding:0}
+.dock-settings-format,.dock-settings-segment{display:flex;gap:5px}.dock-settings-format button,.dock-settings-segment button{flex:1}
+.dock-style-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dock-style-grid button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px}
+.dock-style-preview{height:30px;width:100%;display:flex;justify-content:center;align-items:center;gap:4px;position:relative;isolation:isolate}
+.dock-style-preview i{width:15px;height:15px;border-radius:4px;background:#3b89c8;box-shadow:0 2px 3px #0004}.dock-style-preview i:nth-child(2){background:#e38a43}.dock-style-preview i:nth-child(3){background:#4daf91}.dock-style-preview i:nth-child(4){background:#9fa8b3}
+.dock-style-preview::before{content:"";position:absolute;z-index:-1;inset:3px 9px;border-radius:7px;background:#71808b44;border:1px solid #b8c8d344}
+.style-shelf::before{inset:16px 3px 1px;clip-path:polygon(12% 0,88% 0,100% 100%,0 100%);background:linear-gradient(#124256,#56a9b8,#d69957);border-radius:0}
+.style-flat::before{background:#151719;border-radius:2px}.style-metal::before{background:repeating-linear-gradient(110deg,#728995 0 2px,#8299a5 2px 3px);border-radius:3px}
+.dock-settings-slider{display:grid;gap:5px}.dock-settings-slider span{display:flex;justify-content:space-between}.dock-settings-slider input{width:100%;accent-color:var(--paje-color-primary)}
+.dock-settings-toggle{display:flex;align-items:center;justify-content:space-between;padding:5px 0}.dock-settings-toggle input{appearance:none;width:32px;height:18px;border-radius:12px;background:var(--desk-hover-strong);border:1px solid var(--desk-line);cursor:pointer;position:relative}.dock-settings-toggle input::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--paje-color-text);position:absolute;left:2px;top:2px;transition:transform .15s}.dock-settings-toggle input:checked{background:var(--paje-color-primary)}.dock-settings-toggle input:checked::after{transform:translateX(14px)}
+.dock-settings-pin{display:flex;align-items:center;gap:5px;padding:3px 0}.dock-settings-pin img{width:20px;height:20px;object-fit:contain}.dock-settings-pin span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dock-settings-pin button{padding:3px 7px}
+.dock-settings-card footer{border:0;border-top:1px solid var(--desk-line)}.dock-settings-card footer button:last-child{background:var(--paje-color-primary);color:var(--paje-color-text-inverse)}
+[data-dock-position="right"] paje-dock-settings{right:calc(var(--dock-depth) + 16px)}

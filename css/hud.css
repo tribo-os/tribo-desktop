@@ -1,0 +1,780 @@
+/* ==========================================================================
+   Pajé Desktop — HUD do modo futurista
+
+   Os cartões cercam o anel: telemetria à esquerda, rede e fila à direita,
+   processos e contexto embaixo, áudio no rodapé. Nenhum deles rouba o
+   ponteiro — só os cartões e os botões o recuperam, porque o centro da tela
+   pertence ao anel.
+   ========================================================================== */
+
+paje-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+}
+
+.paje-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-size: var(--desk-ui-sm);
+  color: var(--paje-color-text);
+}
+
+/* ------------------------------ moldura da tela ------------------------------ */
+
+.paje-hud-corner {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  border: 0 solid var(--desk-hud-edge);
+  opacity: 0.7;
+  filter: drop-shadow(0 0 6px var(--desk-hud-glow));
+}
+
+.paje-hud-corner.is-tl { top: 14px; left: 14px; border-top-width: 2px; border-left-width: 2px; }
+.paje-hud-corner.is-tr { top: 14px; right: 14px; border-top-width: 2px; border-right-width: 2px; }
+.paje-hud-corner.is-bl { bottom: 14px; left: 14px; border-bottom-width: 2px; border-left-width: 2px; }
+.paje-hud-corner.is-br { bottom: 14px; right: 14px; border-bottom-width: 2px; border-right-width: 2px; }
+
+/* A varredura horizontal que atravessa a tela devagar. */
+.paje-hud-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 140px;
+  background: linear-gradient(180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--desk-hud-key) 5%, transparent) 50%,
+    transparent 100%);
+  animation: desk-scan 9s linear infinite;
+  pointer-events: none;
+}
+
+/* ------------------------------- cabeçalho ------------------------------- */
+
+.paje-hud-head {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-4);
+  padding: var(--paje-space-2) var(--paje-space-4);
+  border: 1px solid var(--desk-hud-line);
+  border-radius: var(--paje-radius-full);
+  background-color: var(--desk-hud-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  white-space: nowrap;
+}
+
+.paje-hud-id {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.paje-hud-id strong {
+  font-size: var(--desk-ui);
+  font-weight: var(--paje-font-weight-semibold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.paje-hud-id span {
+  font-size: var(--desk-ui-xs);
+  letter-spacing: 0.08em;
+  color: var(--paje-color-text-muted);
+}
+
+.paje-hud-badge {
+  padding: 3px var(--paje-space-2);
+  border-radius: var(--paje-radius-full);
+  border: 1px solid currentColor;
+  font-size: var(--desk-ui-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.paje-hud-badge.is-on {
+  color: var(--paje-color-success);
+  background-color: rgba(46, 204, 113, 0.1);
+}
+
+.paje-hud-badge.is-off {
+  color: var(--paje-color-danger);
+  background-color: rgba(231, 76, 60, 0.1);
+}
+
+/* ------------------------------ colunas e faixa ------------------------------ */
+
+/* À esquerda a máquina, à direita quem opera, embaixo a análise — e a faixa
+   se ajusta sozinha entre as duas colunas, por left/right em vez de largura. */
+.paje-hud-dock {
+  position: absolute;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--paje-space-2);
+}
+
+.paje-hud-dock.is-left  { left: 22px; width: var(--desk-hud-left); }
+.paje-hud-dock.is-right { right: 22px; width: var(--desk-hud-right); }
+
+.paje-hud-strip {
+  position: absolute;
+  bottom: 22px;
+  left: calc(var(--desk-hud-left) + 44px);
+  right: calc(var(--desk-hud-right) + 44px);
+}
+
+paje-camera,
+paje-agent,
+paje-voice,
+paje-analysis {
+  display: block;
+}
+
+/* -------------------------------- cartões -------------------------------- */
+
+.paje-card {
+  pointer-events: auto;
+  padding: var(--paje-space-3);
+  border: 1px solid var(--desk-hud-line);
+  border-left-width: 2px;
+  border-radius: var(--paje-radius-md);
+  background-color: var(--desk-hud-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.paje-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--paje-space-2);
+  margin-bottom: var(--paje-space-2);
+}
+
+.paje-card-head h3 {
+  margin: 0;
+  font-size: var(--desk-ui-xs);
+  font-weight: var(--paje-font-weight-semibold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--desk-hud-key);
+}
+
+.paje-card-head > span {
+  font-size: var(--desk-ui-xs);
+  letter-spacing: 0.06em;
+  color: var(--paje-color-text-muted);
+}
+
+.paje-card-idle {
+  margin: 0;
+  padding: var(--paje-space-2) 0;
+  font-size: var(--desk-ui-xs);
+  color: var(--paje-color-text-muted);
+}
+
+.paje-card-note {
+  margin: var(--paje-space-1) 0 0;
+  font-size: var(--desk-ui-xs);
+  color: var(--paje-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.paje-big {
+  font-size: 30px;
+  font-weight: var(--paje-font-weight-semibold);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.paje-big small {
+  margin-left: 2px;
+  font-size: 13px;
+  font-weight: var(--paje-font-weight-regular);
+  color: var(--paje-color-text-muted);
+}
+
+/* ---------------------------- medidores e gráficos ---------------------------- */
+
+/* Uma barra por núcleo: a altura de cada uma é a carga daquele núcleo. */
+.paje-cores {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 26px;
+  margin-top: var(--paje-space-2);
+}
+
+.paje-core-bar {
+  display: flex;
+  align-items: flex-end;
+  flex: 1;
+  min-width: 2px;
+  height: 100%;
+  background-color: var(--desk-sunken);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.paje-core-bar i {
+  width: 100%;
+  background: linear-gradient(180deg, var(--desk-hud-key), var(--paje-color-primary));
+  transition: height 0.4s ease;
+}
+
+.paje-spark {
+  display: block;
+  width: 100%;
+  height: 34px;
+  margin-top: var(--paje-space-2);
+  overflow: visible;
+}
+
+.paje-spark path {
+  fill: color-mix(in srgb, var(--paje-color-primary) 22%, transparent);
+  stroke: var(--desk-hud-key);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.paje-spark.is-dual path.is-recv {
+  fill: rgba(52, 152, 219, 0.2);
+  stroke: var(--paje-color-info);
+}
+
+.paje-spark.is-dual path.is-sent {
+  fill: rgba(230, 126, 34, 0.16);
+  stroke: var(--paje-color-primary);
+}
+
+.paje-bar {
+  height: 5px;
+  margin-top: var(--paje-space-2);
+  background-color: var(--desk-sunken);
+  border-radius: var(--paje-radius-full);
+  overflow: hidden;
+}
+
+.paje-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--paje-color-primary), var(--desk-hud-key));
+  border-radius: var(--paje-radius-full);
+  transition: width 0.5s ease;
+}
+
+/* ---------------------------------- rede ---------------------------------- */
+
+.paje-net-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--paje-space-2);
+  font-size: var(--desk-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.paje-net-down { color: var(--paje-color-info); }
+.paje-net-up   { color: var(--paje-color-primary); }
+
+/* ------------------------------ processamento ao vivo ------------------------------ */
+
+.paje-live-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--paje-space-1);
+}
+
+.paje-live-head strong {
+  font-size: 22px;
+  font-weight: var(--paje-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.paje-live-head strong small {
+  font-size: 12px;
+  font-weight: var(--paje-font-weight-regular);
+  color: var(--paje-color-text-muted);
+}
+
+.paje-live-head span {
+  font-size: var(--desk-ui-xs);
+  letter-spacing: 0.08em;
+  color: var(--paje-color-text-muted);
+}
+
+/* O rótulo do canal: quando some, o número acima virou passado. */
+.paje-live-state {
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-2);
+}
+
+.paje-live-state::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--paje-color-border);
+}
+
+.paje-live-state[data-on="true"]::before {
+  background-color: var(--paje-color-success);
+  box-shadow: 0 0 6px var(--paje-color-success);
+  animation: desk-blink 2.4s ease-in-out infinite;
+}
+
+/* ---------------------------------- fila ---------------------------------- */
+
+.paje-queue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--paje-space-1);
+}
+
+.paje-queue-item {
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-2);
+  font-size: var(--desk-ui-xs);
+  color: var(--paje-color-text-muted);
+}
+
+.paje-queue-item code {
+  font-family: var(--paje-font-mono);
+  color: var(--paje-color-text);
+}
+
+.paje-queue-item > span:last-child {
+  margin-left: auto;
+  letter-spacing: 0.06em;
+}
+
+.paje-queue-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--paje-color-border);
+}
+
+.paje-queue-item.is-running .paje-queue-dot {
+  background-color: var(--desk-hud-key);
+  box-shadow: 0 0 8px var(--desk-hud-key);
+  animation: desk-blink 1.3s ease-in-out infinite;
+}
+
+/* --------------------------------- câmera --------------------------------- */
+
+/* O quadro é o limite: um vídeo de 640×480 não pode empurrar a coluna. */
+.paje-card.is-camera { overflow: hidden; }
+
+.paje-camera-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--paje-radius-sm);
+  background-color: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.paje-camera-frame video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  /* Espelhado: é assim que a gente se reconhece numa câmera. */
+  transform: scaleX(-1);
+  transition: opacity var(--paje-transition-normal);
+}
+
+.paje-card.is-camera[data-state="ativa"] video { opacity: 1; }
+
+.paje-camera-state {
+  position: relative;
+  font-size: var(--desk-ui-xs);
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  color: var(--paje-color-text-muted);
+}
+
+.paje-card.is-camera[data-state="recusada"] .paje-camera-state,
+.paje-card.is-camera[data-state="ausente"] .paje-camera-state {
+  color: var(--paje-color-danger);
+}
+
+/* O ponto vermelho só existe quando há trilha aberta de verdade. */
+.paje-camera-live {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  display: none;
+  font-size: var(--desk-ui-xs);
+  letter-spacing: 0.1em;
+  color: #FF6B5A;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  animation: desk-blink 2.2s ease-in-out infinite;
+}
+
+.paje-card.is-camera[data-state="ativa"] .paje-camera-live { display: block; }
+
+/* --------------------------------- agente --------------------------------- */
+
+.paje-agent-stage {
+  position: relative;
+  height: 216px;
+  overflow: hidden;
+  border-radius: var(--paje-radius-sm);
+  /* Um halo atrás do avatar: ele fica recortado do papel de parede. */
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(230, 126, 34, 0.16) 0%, transparent 62%),
+    rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Fora do fluxo de propósito.
+
+   O three.js escreve o tamanho do buffer nos atributos `width`/`height` da
+   tela. Se a tela participar do fluxo, esse tamanho vira altura do palco, o
+   ResizeObserver dispara de novo, o buffer cresce — e o painel desce pela
+   tela sem parar. Em posição absoluta, o buffer não tem como virar layout. */
+.paje-agent-stage canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.paje-agent-idle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--paje-space-2);
+  padding: var(--paje-space-3);
+  text-align: center;
+  font-size: var(--desk-ui-xs);
+  color: var(--paje-color-text-muted);
+  background-color: rgba(10, 11, 13, 0.55);
+}
+
+.paje-agent-idle[hidden] { display: none; }
+
+.paje-agent-idle .paje-hud-btn { cursor: pointer; }
+
+.paje-card.is-agent .paje-card-head > span {
+  color: var(--desk-hud-key);
+}
+
+/* ---------------------------------- voz ---------------------------------- */
+
+.paje-card.is-voice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--paje-space-1);
+}
+
+.paje-voice-model {
+  max-width: 116px;
+  padding: 1px 2px;
+  border: 0;
+  background: none;
+  font-size: var(--desk-ui-xs);
+  font-family: var(--paje-font-mono);
+  color: var(--paje-color-text-muted);
+  cursor: pointer;
+}
+
+.paje-voice-model option {
+  background-color: #141517;
+  color: var(--paje-color-text);
+}
+
+.paje-voice-scope {
+  display: block;
+  width: 100%;
+  height: 40px;
+  border-radius: var(--paje-radius-sm);
+  background:
+    repeating-linear-gradient(90deg, rgba(230, 126, 34, 0.07) 0 1px, transparent 1px 34px),
+    repeating-linear-gradient(0deg, rgba(230, 126, 34, 0.07) 0 1px, transparent 1px 13px);
+}
+
+/* O portão de voz: nível contra limiar. */
+.paje-gate {
+  position: relative;
+  display: block;
+  height: 4px;
+  margin-top: 3px;
+  border-radius: var(--paje-radius-full);
+  background-color: var(--desk-sunken);
+  overflow: hidden;
+}
+
+.paje-gate[hidden] { display: none; }
+
+.paje-gate i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: var(--paje-radius-full);
+  background-color: var(--paje-color-text-muted);
+  transition: width 0.08s linear, background-color var(--paje-transition-fast);
+}
+
+.paje-gate[data-speaking="true"] i {
+  background: linear-gradient(90deg, var(--paje-color-primary), var(--desk-hud-key));
+}
+
+/* O traço do limiar: acima dele, é fala. */
+.paje-gate b {
+  position: absolute;
+  top: -2px;
+  width: 1px;
+  height: 8px;
+  background-color: var(--desk-hud-edge);
+  transition: left 0.3s ease;
+}
+
+.paje-voice-log {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  height: 74px;
+  overflow-y: auto;
+  padding-right: 2px;
+  font-size: var(--desk-ui-xs);
+  line-height: 1.45;
+}
+
+.paje-voice-turn {
+  margin: 0;
+  padding-left: var(--paje-space-2);
+  border-left: 2px solid var(--paje-color-border);
+  color: var(--paje-color-text-muted);
+}
+
+.paje-voice-turn.is-user {
+  border-left-color: var(--paje-color-info);
+  color: var(--paje-color-text);
+}
+
+.paje-voice-turn.is-agent {
+  border-left-color: var(--desk-hud-key);
+  color: var(--paje-color-text);
+}
+
+.paje-voice-turn.is-error { border-left-color: var(--paje-color-danger); }
+
+.paje-voice-turn.is-pending {
+  border-left-color: var(--desk-hud-key);
+  font-style: italic;
+  animation: desk-blink 1.4s ease-in-out infinite;
+}
+
+.paje-voice-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-1);
+  margin-top: var(--paje-space-1);
+}
+
+.paje-voice-bar .paje-hud-btn { flex: 0 0 auto; }
+.paje-voice-bar .paje-hud-btn.is-on { color: var(--paje-color-success); border-color: var(--paje-color-success); }
+
+.paje-voice-mic,
+.paje-voice-send {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  border: 1px solid var(--desk-hud-line);
+  border-radius: var(--paje-radius-sm);
+  cursor: pointer;
+  color: var(--paje-color-text-muted);
+  transition: color var(--paje-transition-fast), border-color var(--paje-transition-fast);
+}
+
+.paje-voice-mic:hover:not(:disabled),
+.paje-voice-send:hover { color: var(--desk-hud-key); border-color: var(--desk-hud-edge); }
+
+.paje-voice-mic:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.paje-voice-mic.is-on {
+  color: var(--paje-color-danger);
+  border-color: var(--paje-color-danger);
+  animation: desk-blink 1.2s ease-in-out infinite;
+}
+
+.paje-voice-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 var(--paje-space-2);
+  border: 1px solid var(--desk-hud-line);
+  border-radius: var(--paje-radius-sm);
+  background-color: rgba(0, 0, 0, 0.3);
+  font-size: var(--desk-ui-xs);
+  color: var(--paje-color-text);
+}
+
+.paje-voice-bar input:focus {
+  outline: none;
+  border-color: var(--desk-hud-edge);
+}
+
+/* -------------------------------- análise -------------------------------- */
+
+.paje-tracks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.paje-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: 72px 1fr 46px 104px;
+  align-items: center;
+  gap: var(--paje-space-3);
+  height: 26px;
+  padding: 0 var(--paje-space-1);
+  border-radius: var(--paje-radius-sm);
+  border: 1px solid transparent;
+  cursor: default;
+  text-align: left;
+  transition: background-color var(--paje-transition-fast), border-color var(--paje-transition-fast);
+}
+
+.paje-track[data-app] { cursor: pointer; }
+
+.paje-track[data-app]:hover,
+.paje-track[data-app]:focus-visible {
+  outline: none;
+  background-color: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+.paje-track-name {
+  font-size: var(--desk-ui-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--paje-color-text-muted);
+}
+
+.paje-track[data-app]:hover .paje-track-name { color: var(--accent); }
+
+/* A grade fina e a cabeça de leitura na borda direita são camadas do próprio
+   gráfico: alinham-se com a curva por construção, sem posicionamento. */
+.paje-track-curve {
+  display: block;
+  width: 100%;
+  height: 22px;
+  background:
+    linear-gradient(90deg, transparent calc(100% - 1px), var(--desk-hud-edge) calc(100% - 1px)),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 11px);
+}
+
+.paje-track-curve .is-area {
+  fill: color-mix(in srgb, var(--accent) 22%, transparent);
+  stroke: none;
+}
+
+.paje-track-curve .is-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.paje-track-value {
+  font-size: var(--desk-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--paje-color-text);
+}
+
+.paje-track-detail,
+.paje-track-open {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--desk-ui-xs);
+  color: var(--paje-color-text-muted);
+  transition: opacity var(--paje-transition-fast);
+}
+
+.paje-track-open {
+  position: absolute;
+  right: var(--paje-space-2);
+  opacity: 0;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.paje-track[data-app]:hover .paje-track-detail { opacity: 0; }
+.paje-track[data-app]:hover .paje-track-open { opacity: 1; }
+
+/* --------------------------------- animações --------------------------------- */
+
+@keyframes desk-scan {
+  from { transform: translateY(-140px); }
+  to   { transform: translateY(100vh); }
+}
+
+@keyframes desk-blink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.3; }
+}
+
+/* Telas menores: o HUD abre mão na ordem inversa da utilidade — primeiro a
+   análise, que é conforto; depois a coluna de quem opera; a máquina por
+   último, porque é o que não se mede de outro jeito. */
+@media (max-width: 1360px) {
+  :root { --desk-hud-left: 214px; --desk-hud-right: 250px; }
+  .paje-agent-stage { height: 186px; }
+}
+
+@media (max-width: 1160px), (max-height: 760px) {
+  .paje-hud-strip { display: none; }
+}
+
+@media (max-width: 900px) {
+  .paje-hud-dock.is-right { display: none; }
+}
+
+@media (max-width: 720px) {
+  .paje-hud-dock { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paje-hud-scan,
+  .paje-queue-item.is-running .paje-queue-dot {
+    animation: none;
+  }
+}

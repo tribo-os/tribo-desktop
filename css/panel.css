@@ -1,0 +1,821 @@
+/* ==========================================================================
+   Pajé Desktop — Painel inferior e menu de aplicações
+   ========================================================================== */
+
+paje-panel {
+  display: block;
+}
+
+.paje-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 600;
+  height: var(--desk-panel-height);
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-2);
+  padding: 0 var(--paje-space-2);
+  background-color: var(--desk-chrome);
+  backdrop-filter: var(--desk-glass);
+  -webkit-backdrop-filter: var(--desk-glass);
+  border-top: 1px solid var(--desk-line);
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.35);
+  transition: opacity var(--desk-mode-ease), transform var(--desk-mode-ease),
+              visibility var(--desk-mode-ease);
+}
+
+/* ------------------------------- lançador ------------------------------- */
+
+.paje-start {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 34px;
+  padding: 0;
+  border-radius: var(--paje-radius-md);
+  cursor: pointer;
+  font-size: var(--desk-ui);
+  font-weight: var(--paje-font-weight-semibold);
+  letter-spacing: 0.02em;
+  transition: background-color var(--paje-transition-fast), color var(--paje-transition-fast);
+}
+
+.paje-start:hover {
+  background-color: var(--desk-hover);
+}
+
+.paje-start.is-open {
+  background-color: var(--desk-tint-strong);
+  color: #FFFFFF;
+}
+
+.paje-start-mark {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+/* ------------------------------- tarefas ------------------------------- */
+
+.paje-tasks {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-1);
+  overflow: hidden;
+  padding-left: var(--paje-space-2);
+  border-left: 1px solid var(--desk-line);
+}
+
+.paje-task {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 190px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-2);
+  padding: 0 var(--paje-space-3);
+  border-radius: var(--paje-radius-md);
+  /* A faixa inferior é o indicativo de janela aberta, na cor do aplicativo. */
+  border-bottom: 2px solid transparent;
+  background-color: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  font-size: var(--desk-ui-sm);
+  color: var(--paje-color-text-muted);
+  transition: background-color var(--paje-transition-fast), color var(--paje-transition-fast),
+              border-color var(--paje-transition-fast), opacity var(--paje-transition-fast);
+}
+
+.paje-task > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paje-task > paje-symbol {
+  color: var(--accent);
+}
+
+.paje-task:hover {
+  background-color: var(--desk-hover);
+  color: var(--paje-color-text);
+}
+
+.paje-task.is-active {
+  background-color: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-bottom-color: var(--accent);
+  color: var(--paje-color-text);
+}
+
+.paje-task.is-minimized {
+  opacity: 0.55;
+  border-bottom-style: dotted;
+  border-bottom-color: var(--paje-color-border);
+}
+
+/* ------------------------------- bandeja ------------------------------- */
+
+.paje-tray {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-2);
+  padding-left: var(--paje-space-2);
+  border-left: 1px solid var(--desk-line);
+}
+
+.paje-tray-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-2);
+  height: 30px;
+  padding: 0 var(--paje-space-2);
+  border-radius: var(--paje-radius-md);
+  cursor: pointer;
+  font-size: var(--desk-ui-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--paje-color-text-muted);
+  transition: background-color var(--paje-transition-fast), color var(--paje-transition-fast);
+}
+
+.paje-tray-btn:hover {
+  background-color: var(--desk-hover);
+  color: var(--paje-color-primary);
+}
+
+/* Dois medidores verticais: a altura de cada barra é o uso real da máquina. */
+.paje-tray-meters {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 20px;
+  padding: 0 var(--paje-space-1);
+  cursor: default;
+}
+
+.paje-meter {
+  display: flex;
+  align-items: flex-end;
+  width: 5px;
+  height: 100%;
+  background-color: var(--desk-sunken);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.paje-meter i {
+  width: 100%;
+  height: 4%;
+  background: linear-gradient(180deg, var(--paje-color-accent), var(--paje-color-primary));
+  border-radius: 2px;
+  transition: height 0.5s ease;
+}
+
+.paje-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 var(--paje-space-2);
+  line-height: 1.15;
+  cursor: default;
+}
+
+.paje-clock strong {
+  font-size: var(--desk-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.paje-clock span {
+  font-size: var(--desk-ui-xs);
+  text-transform: lowercase;
+  color: var(--paje-color-text-muted);
+}
+
+/* ========================== menu de aplicações ========================== */
+
+paje-launcher {
+  position: absolute;
+  left: var(--paje-space-2);
+  bottom: calc(var(--desk-panel-height) + var(--paje-space-2));
+  z-index: 650;
+  display: block;
+  width: min(580px, calc(100vw - var(--paje-space-4)));
+  height: min(440px, calc(100vh - var(--desk-panel-height) - var(--paje-space-6)));
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px) scale(0.98);
+  transform-origin: 0 100%;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 0.22s ease;
+}
+
+paje-launcher.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.paje-launcher {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--desk-chrome);
+  backdrop-filter: var(--desk-glass);
+  -webkit-backdrop-filter: var(--desk-glass);
+  border: 1px solid var(--desk-line);
+  border-radius: var(--paje-radius-xl);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+.paje-launcher-head {
+  flex: 0 0 auto;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-2);
+  padding: 0 var(--paje-space-3);
+  border-bottom: 1px solid var(--desk-line);
+  color: var(--paje-color-text-muted);
+}
+
+.paje-launcher-head input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  background: none;
+  border: 0;
+  outline: none;
+  font-size: var(--desk-ui);
+  color: var(--paje-color-text);
+}
+
+.paje-launcher-head input::placeholder {
+  color: var(--paje-color-text-muted);
+}
+
+.paje-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--paje-radius-md);
+  cursor: pointer;
+  color: var(--paje-color-text-muted);
+  transition: background-color var(--paje-transition-fast), color var(--paje-transition-fast);
+}
+
+.paje-icon-btn:hover {
+  background-color: var(--desk-hover);
+  color: var(--paje-color-primary);
+}
+
+.paje-launcher-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.paje-launcher-cats {
+  flex: 0 0 auto;
+  width: 164px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--paje-space-2);
+  border-right: 1px solid var(--desk-line);
+  overflow-y: auto;
+}
+
+.paje-cat {
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-2);
+  height: 34px;
+  padding: 0 var(--paje-space-2);
+  border-radius: var(--paje-radius-md);
+  border-left: 2px solid transparent;
+  cursor: pointer;
+  text-align: left;
+  font-size: var(--desk-ui);
+  color: var(--paje-color-text-muted);
+  transition: background-color var(--paje-transition-fast), color var(--paje-transition-fast),
+              border-color var(--paje-transition-fast);
+}
+
+.paje-cat:hover {
+  background-color: var(--desk-hover);
+  color: var(--paje-color-text);
+}
+
+.paje-cat.is-active {
+  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-left-color: var(--accent);
+  color: var(--paje-color-text);
+}
+
+.paje-cat.is-active > paje-symbol {
+  color: var(--accent);
+}
+
+.paje-launcher-apps {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  align-content: start;
+  gap: var(--paje-space-1);
+  padding: var(--paje-space-2);
+  overflow-y: auto;
+}
+
+.paje-app {
+  display: flex;
+  align-items: center;
+  gap: var(--paje-space-3);
+  padding: var(--paje-space-2);
+  border-radius: var(--paje-radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--paje-transition-fast),
+              border-color var(--paje-transition-fast);
+}
+
+.paje-app:hover,
+.paje-app:focus-visible {
+  outline: none;
+  background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.paje-app-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background-color: var(--desk-sunken);
+  border: 1px solid var(--desk-line);
+  border-radius: var(--paje-radius-md);
+  color: var(--accent);
+}
+
+.paje-app-icon img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.paje-app-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.paje-app-text strong {
+  font-size: var(--desk-ui);
+  font-weight: var(--paje-font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paje-app-text span {
+  font-size: var(--desk-ui-sm);
+  color: var(--paje-color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paje-launcher-empty {
+  grid-column: 1 / -1;
+  padding: var(--paje-space-6) var(--paje-space-4);
+  text-align: center;
+  font-size: var(--desk-ui);
+  color: var(--paje-color-text-muted);
+}
+
+.paje-launcher-foot {
+  flex: 0 0 auto;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--paje-space-3);
+  border-top: 1px solid var(--desk-line);
+  font-size: var(--desk-ui-sm);
+  color: var(--paje-color-text-muted);
+}
+
+.paje-text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--paje-space-2);
+  padding: var(--paje-space-1) var(--paje-space-2);
+  border-radius: var(--paje-radius-sm);
+  cursor: pointer;
+  font-size: var(--desk-ui-sm);
+  color: var(--paje-color-primary);
+  transition: background-color var(--paje-transition-fast);
+}
+
+.paje-text-btn:hover {
+  background-color: var(--desk-tint);
+}
+
+/* Em telas estreitas o menu ocupa a largura toda e as categorias viram uma
+   faixa rolável no alto. */
+@media (max-width: 680px) {
+  paje-launcher {
+    left: var(--paje-space-2);
+    right: var(--paje-space-2);
+    width: auto;
+  }
+
+  .paje-launcher-body {
+    flex-direction: column;
+  }
+
+  .paje-launcher-cats {
+    width: 100%;
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 1px solid var(--desk-line);
+    overflow-x: auto;
+  }
+
+  .paje-cat {
+    flex: 0 0 auto;
+  }
+}
+
+/* Tribo Dock: identidade própria, um único conjunto de controles e tokens. */
+:root{--dock-size:48px;--dock-depth:calc(var(--dock-size) + 20px);--dock-top:0px;--dock-right:0px;--dock-bottom:var(--dock-depth);--dock-left:0px;--desk-panel-height:var(--dock-depth)}
+.paje-panel{height:var(--dock-depth);gap:6px;padding:6px 12px;box-sizing:border-box;isolation:isolate;border:1px solid var(--desk-line);background:var(--desk-chrome)}
+.paje-start,.paje-dock-shortcut,.dock-item{height:var(--dock-size);width:var(--dock-size);min-width:var(--dock-size);padding:5px;border:0;border-radius:var(--paje-radius-lg);background:transparent;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;color:var(--paje-color-text)}
+.paje-start-mark{width:calc(var(--dock-size)*.55);height:calc(var(--dock-size)*.55)}
+.paje-tasks{flex:1 1 auto;gap:4px;overflow:visible;min-width:0;padding:0;border:0}
+.dock-art{width:100%;height:100%;display:grid;place-items:center;transition:transform .16s ease;overflow:visible!important}
+.dock-art img,.paje-dock-shortcut img{width:100%;height:100%;object-fit:contain}
+.dock-item:hover,.paje-dock-shortcut:hover{background:var(--desk-hover)}
+[data-dock-magnify="true"] .dock-item:hover .dock-art,[data-dock-magnify="true"] .paje-dock-shortcut:hover img{transform:scale(1.18)}
+.dock-item.is-active{background:var(--desk-tint);box-shadow:inset 0 0 0 1px var(--desk-line)}
+.dock-indicator{display:none;position:absolute;bottom:0;left:calc(50% - 3px);width:6px;height:3px;border-radius:3px;background:var(--paje-color-primary)}
+.dock-item.is-running .dock-indicator{display:block}
+.dock-count{position:absolute;top:0;right:0;background:var(--paje-color-primary);color:var(--paje-color-text-inverse);border-radius:8px;padding:1px 3px}
+.paje-dock-divider{height:55%;width:1px;background:var(--desk-line);flex:none}
+[data-dock-compact="true"] .paje-panel{left:50%;right:auto;bottom:8px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);border-radius:18px;box-shadow:0 8px 24px #0004}
+[data-dock-compact="true"] .paje-tasks{flex:0 1 auto}
+[data-dock-compact="true"][data-dock-align="start"] .paje-panel{left:8px;transform:none}
+[data-dock-compact="true"][data-dock-align="end"] .paje-panel{left:auto;right:8px;transform:none}
+[data-dock-position="top"]{--dock-top:var(--dock-depth);--dock-bottom:0px}
+[data-dock-position="top"] .paje-panel{top:0;bottom:auto}
+[data-dock-position="top"][data-dock-compact="true"] .paje-panel{top:8px}
+[data-dock-position="top"] paje-launcher{top:calc(var(--dock-depth) + 12px);bottom:auto;transform-origin:0 0}
+[data-dock-position="left"],[data-dock-position="right"]{--dock-bottom:0px;--desk-panel-height:0px}
+[data-dock-position="left"]{--dock-left:var(--dock-depth)}
+[data-dock-position="right"]{--dock-right:var(--dock-depth)}
+[data-dock-position="left"] .paje-panel,[data-dock-position="right"] .paje-panel{width:var(--dock-depth);height:100%;flex-direction:column;top:0;bottom:0;transform:none;padding:10px 6px;max-width:none}
+[data-dock-position="left"] .paje-panel{left:0;right:auto}
+[data-dock-position="right"] .paje-panel{right:0;left:auto}
+[data-dock-position="left"][data-dock-compact="true"] .paje-panel,[data-dock-position="right"][data-dock-compact="true"] .paje-panel{height:max-content;max-height:calc(100vh - 16px);top:50%;bottom:auto;transform:translateY(-50%)}
+[data-dock-position="left"][data-dock-compact="true"] .paje-panel{left:8px}
+[data-dock-position="right"][data-dock-compact="true"] .paje-panel{right:8px}
+[data-dock-position="left"][data-dock-align="start"] .paje-panel,[data-dock-position="right"][data-dock-align="start"] .paje-panel{top:8px;transform:none}
+[data-dock-position="left"][data-dock-align="end"] .paje-panel,[data-dock-position="right"][data-dock-align="end"] .paje-panel{top:auto;bottom:8px;transform:none}
+[data-dock-position="left"] .paje-tasks,[data-dock-position="right"] .paje-tasks,[data-dock-position="left"] .paje-tray,[data-dock-position="right"] .paje-tray{flex-direction:column;padding:0;border:0;gap:3px}
+[data-dock-position="left"] .paje-tray [role="group"],[data-dock-position="right"] .paje-tray [role="group"]{flex-direction:column}
+[data-dock-position="left"] .paje-tray-btn span,[data-dock-position="right"] .paje-tray-btn span,[data-dock-position="left"] .paje-clock span,[data-dock-position="right"] .paje-clock span,[data-dock-position="left"] .paje-tray-meters,[data-dock-position="right"] .paje-tray-meters{display:none}
+[data-dock-position="left"] .paje-dock-divider,[data-dock-position="right"] .paje-dock-divider{height:1px;width:75%}
+[data-dock-position="left"] paje-launcher{left:calc(var(--dock-depth) + 12px);bottom:8px}
+[data-dock-position="right"] paje-launcher{right:calc(var(--dock-depth) + 12px);left:auto;bottom:8px}
+[data-dock-autohide="true"][data-dock-position="bottom"] .paje-panel:not(:hover):not(:focus-within){translate:0 calc(var(--dock-depth) - 5px)}
+[data-dock-autohide="true"][data-dock-position="top"] .paje-panel:not(:hover):not(:focus-within){translate:0 calc(-1 * (var(--dock-depth) - 5px))}
+[data-dock-autohide="true"][data-dock-position="left"] .paje-panel:not(:hover):not(:focus-within){translate:calc(-1 * (var(--dock-depth) - 5px)) 0}
+[data-dock-autohide="true"][data-dock-position="right"] .paje-panel:not(:hover):not(:focus-within){translate:calc(var(--dock-depth) - 5px) 0}
+.paje-panel{transition:translate .2s ease,opacity var(--desk-mode-ease),transform var(--desk-mode-ease)}
+/* A janela maximizada também reserva o afastamento do dock flutuante. */
+[data-dock-compact="true"]{--dock-reserva:calc(var(--dock-depth) + 8px)}
+[data-dock-position="bottom"][data-dock-compact="true"]{--dock-bottom:var(--dock-reserva)}
+[data-dock-position="top"][data-dock-compact="true"]{--dock-top:var(--dock-reserva)}
+[data-dock-position="left"][data-dock-compact="true"]{--dock-left:var(--dock-reserva)}
+[data-dock-position="right"][data-dock-compact="true"]{--dock-right:var(--dock-reserva)}
+:root[data-dock-autohide="true"]{--dock-top:0px;--dock-right:0px;--dock-bottom:0px;--dock-left:0px}
+/* Tribo: formato compacto com base elevada e painel expandido de ponta a ponta. */
+[data-dock-compact="true"] .paje-panel{background:linear-gradient(180deg,var(--desk-chrome),var(--desk-chrome-solid));border-radius:var(--paje-radius-lg);box-shadow:0 5px 20px #0005}
+[data-dock-compact="false"] .paje-panel{border-radius:0}
+[data-dock-compact="false"] .paje-tasks{flex:1 1 auto;justify-content:flex-start}
+[data-dock-compact="false"][data-dock-align="center"] .paje-tasks{justify-content:center}
+[data-dock-compact="false"][data-dock-align="end"] .paje-tasks{justify-content:flex-end}
+.paje-panel.has-popup{translate:none!important}
+.paje-dock-popup{position:absolute;z-index:900;display:flex;flex-direction:column;gap:3px;width:260px;max-width:calc(100vw - 16px);max-height:calc(100vh - 80px);overflow:auto;padding:8px;background:var(--paje-color-surface-elevated);color:var(--paje-color-text);border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-lg);box-shadow:0 15px 35px #0006}
+.paje-dock-popup strong,.paje-dock-popup-note{padding:7px 9px;color:var(--paje-color-text-muted)}
+.paje-dock-popup-action{display:flex;align-items:center;gap:8px;padding:8px 10px;text-align:left;border-radius:var(--paje-radius-md);background:transparent;color:inherit;cursor:pointer}
+.paje-dock-popup-action span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.paje-dock-popup-action:hover,.paje-dock-popup-action:focus-visible{background:var(--desk-hover-strong)}
+/* Barra expandida: tarefas adjacentes ao Oca, nunca flutuando no centro. */
+[data-dock-compact="false"]{--dock-depth:clamp(40px,calc(var(--dock-size) * .75 + 8px),54px);--desk-panel-height:var(--dock-depth)}
+[data-dock-compact="false"] .paje-panel{padding:3px 8px;gap:4px}
+[data-dock-compact="false"] .paje-panel :is(.paje-start,.paje-dock-shortcut,.dock-item){height:calc(var(--dock-depth) - 8px);width:calc(var(--dock-depth) - 8px);min-width:calc(var(--dock-depth) - 8px);padding:4px}
+[data-dock-compact="false"][data-dock-align] .paje-tasks{justify-content:flex-start;flex:1 1 auto;gap:3px}
+[data-dock-compact="false"][data-dock-position="left"] .paje-panel,[data-dock-compact="false"][data-dock-position="right"] .paje-panel{padding:8px 3px}
+
+/* Estilos próprios do Tribo: a geometria funcional é compartilhada, somente
+   materiais, profundidade e sombras mudam. Sem trocar os ícones do sistema. */
+[data-dock-compact="true"][data-dock-style="glass"] .paje-panel{
+  background:color-mix(in srgb,var(--desk-chrome) 75%,transparent);
+  border:1px solid color-mix(in srgb,var(--paje-color-border) 65%,transparent);
+  border-radius:calc(var(--dock-size)*.45);
+  backdrop-filter:blur(24px) saturate(1.4);
+  box-shadow:0 8px 24px #0004,inset 0 1px 0 #ffffff22;
+}
+[data-dock-compact="true"][data-dock-style="glass"] .dock-item.is-active{background:var(--desk-hover);box-shadow:none}
+/* A base é um plano real em perspectiva, não uma caixa por trás dos ícones.
+   O comprimento da prateleira segue o conteúdo e a borda tem espessura. */
+[data-dock-compact="true"][data-dock-style="shelf"]{
+  --dock-depth:calc(var(--dock-size) + 26px);
+  --shelf-depth:calc(var(--dock-size) * .54);
+  --shelf-bevel:calc(var(--dock-size) * .30);
+}
+[data-dock-compact="true"][data-dock-style="shelf"] .paje-panel{
+  background:transparent;border:0;box-shadow:none;backdrop-filter:none;overflow:visible;
+  padding:0 18px 18px;gap:7px;align-items:flex-end;isolation:isolate;
+}
+[data-dock-compact="true"][data-dock-style="shelf"] .paje-panel::before{
+  content:"";position:absolute;z-index:-1;left:0;right:0;bottom:3px;
+  height:var(--shelf-depth);
+  clip-path:polygon(var(--shelf-bevel) 0,calc(100% - var(--shelf-bevel)) 0,100% 100%,0 100%);
+  background:linear-gradient(180deg,#708997bb 0%,#b9cbd5df 45%,#728a9cd9 84%,#c5d4dcf0 100%);
+  border:0;
+}
+[data-dock-compact="true"][data-dock-style="shelf"] .paje-panel::after{
+  content:"";position:absolute;z-index:-1;left:0;right:0;bottom:0;height:5px;
+  background:linear-gradient(#dce6eb,#617886 65%,#293e4c);border-radius:0 0 3px 3px;
+  box-shadow:0 5px 8px #0009,0 1px 0 #0008;
+}
+.dock-reflection{display:none!important}
+[data-dock-compact="true"][data-dock-style="shelf"] .dock-art{position:relative}
+[data-dock-compact="true"][data-dock-style="shelf"] .dock-art img:not(.dock-reflection),
+[data-dock-compact="true"][data-dock-style="shelf"] .paje-dock-shortcut img:not(.dock-reflection){filter:drop-shadow(1px 3px 2px #0008)}
+[data-dock-compact="true"][data-dock-style="shelf"] .dock-reflection{
+  display:block!important;position:absolute;pointer-events:none;left:0;top:100%;
+  width:100%;height:35%;object-fit:fill;transform:scaleY(-1);
+  opacity:.26;mask-image:linear-gradient(to top,#000 0%,transparent 96%);filter:blur(.5px);
+}
+[data-dock-compact="true"][data-dock-style="shelf"] .paje-dock-shortcut .dock-reflection{left:5px;top:calc(100% - 5px);width:calc(100% - 10px);height:30%}
+[data-dock-compact="true"][data-dock-style="shelf"] :is(.dock-item,.paje-dock-shortcut,.paje-start){background:transparent;box-shadow:none;padding-bottom:3px}
+[data-dock-compact="true"][data-dock-style="shelf"] .dock-indicator{bottom:-12px;background:#152f42;box-shadow:0 0 3px #ecffff}
+[data-dock-compact="true"][data-dock-style="shelf"] .paje-tray{align-self:flex-end;margin-bottom:1px}
+[data-dock-compact="true"][data-dock-style="shelf"] .paje-dock-divider{align-self:flex-end;margin-bottom:0;height:30%;background:#263d4b80}
+[data-dock-compact="true"][data-dock-style="flat"] .paje-panel{
+  background:var(--desk-chrome-solid);border:1px solid var(--desk-line);border-radius:var(--paje-radius-sm);box-shadow:0 4px 16px #0005;backdrop-filter:none;
+}
+[data-dock-compact="true"][data-dock-style="metal"] .paje-panel{
+  background:repeating-linear-gradient(112deg,#fff0 0 2px,#ffffff08 2px 3px),linear-gradient(150deg,#677d8dce,#344650ee 48%,#8e9da7d9);
+  border:1px solid #aebfc881;border-radius:var(--paje-radius-md);
+  box-shadow:inset 0 1px 0 #ffffff80,inset 0 -2px 0 #172b37a0,0 7px 22px #0005;
+}
+[data-dock-compact="true"][data-dock-style="metal"] .dock-item.is-active{background:#182a3a55;box-shadow:inset 0 0 0 1px #ddeaf844}
+[data-dock-compact="true"][data-dock-style="metal"] :is(.paje-tray-btn,.paje-start,.paje-clock),
+[data-dock-compact="true"][data-dock-style="shelf"] :is(.paje-tray-btn,.paje-start,.paje-clock){color:#f2f7fb}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="left"] .paje-panel,
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="right"] .paje-panel{padding:18px 6px;align-items:center}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="left"] .paje-panel::before{inset:0 0 0 36%;height:auto;clip-path:polygon(0 12px,100% 0,100% 100%,0 calc(100% - 12px))}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="right"] .paje-panel::before{inset:0 36% 0 0;height:auto;clip-path:polygon(0 0,100% 12px,100% calc(100% - 12px),0 100%)}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="top"] .paje-panel{padding:18px 18px 0;align-items:flex-start}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="top"] .paje-panel::before{inset:3px 0 auto;clip-path:polygon(0 0,100% 0,calc(100% - var(--shelf-bevel)) 100%,var(--shelf-bevel) 100%)}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="top"] .paje-panel::after{top:0;bottom:auto}
+[data-dock-compact="true"][data-dock-style="shelf"]:not([data-dock-position="bottom"]) .dock-reflection,
+[data-dock-compact="true"][data-dock-style="shelf"]:is([data-dock-position="left"],[data-dock-position="right"]) .paje-panel::after{display:none!important}
+[data-dock-compact="true"][data-dock-style="shelf"]:not([data-dock-position="bottom"]) .dock-indicator{bottom:0}
+/* A perspectiva fica legível mesmo com ícones pequenos, e a bandeja mantém
+   contraste próprio sem parecer um aplicativo apoiado na prateleira. */
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="bottom"]{
+  --dock-depth:calc(var(--dock-size) * 1.2 + 30px);
+  --shelf-depth:calc(var(--dock-size) * .65);
+  --shelf-bevel:calc(var(--dock-size) * .43);
+}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="bottom"] .paje-panel{padding:0 24px 20px;gap:9px}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="bottom"] .paje-panel :is(.dock-item,.paje-dock-shortcut,.paje-start){width:calc(var(--dock-size)*1.15);min-width:calc(var(--dock-size)*1.15);height:calc(var(--dock-size)*1.2)}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="bottom"] .dock-reflection{opacity:.35;height:42%;mask-image:linear-gradient(to top,#000 15%,transparent 100%)}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="bottom"] .paje-tray{background:var(--desk-chrome-solid);border:1px solid var(--desk-line);border-radius:var(--paje-radius-md);padding:4px 8px;margin-bottom:1px}
+/* Vidro de energia azul e âmbar, inspirado na paleta do personagem Tribo. */
+[data-dock-compact="true"][data-dock-style="shelf"] .paje-panel::before{
+ background:linear-gradient(180deg,#092737cf 0%,#215e78d1 41%,#49a9b9db 75%,#e5bd71e8 100%);
+}
+[data-dock-compact="true"][data-dock-style="shelf"] .paje-panel::after{
+ background:linear-gradient(#e8af57,#8a481a 40%,#172e46 80%);box-shadow:0 3px 12px #24a2c044,0 6px 12px #0008;
+}
+.dock-loading,.dock-error{display:none;position:absolute;pointer-events:none}
+.dock-item.is-opening .dock-loading{display:block;bottom:0;right:0;width:15px;height:15px;border-radius:50%;border:2px solid var(--desk-line);border-top-color:var(--paje-color-primary);background:var(--desk-chrome-solid);animation:dock-spin .8s linear infinite;z-index:2}
+.dock-item.has-error:not(.is-opening) .dock-error{display:grid;place-items:center;right:0;bottom:0;width:16px;height:16px;border-radius:50%;background:var(--paje-color-danger);color:#fff;font-weight:700;font-size:11px;z-index:2}
+@keyframes dock-spin{to{transform:rotate(360deg)}}
+/* Ready and pending are independent; a group may show both at once. */
+.dock-item.is-running .dock-indicator{
+  background:#62cb9a;box-shadow:0 0 4px #62cb9a55;
+}
+.dock-item .dock-count{
+  background:#277952;color:#fff;top:0;right:0;min-width:17px;height:17px;
+  display:grid;place-items:center;font-size:10px;padding:0 3px;border:1px solid #91e3bb55;
+}
+.dock-opening-label{
+  position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid #deb56d88;
+  border-radius:var(--paje-radius-md);background:var(--desk-chrome-solid);color:#f0bb61;
+  white-space:nowrap;font-size:11px;font-weight:600;z-index:4;pointer-events:none;box-shadow:0 3px 8px #0006;
+}
+.dock-opening-label i{width:8px;height:8px;border-radius:50%;background:#f0bb61;animation:dock-opening-pulse 1.1s ease-in-out infinite}
+.dock-item.is-opening .dock-loading{border-color:#f0bb6133;border-top-color:#f0bb61;bottom:2px;right:2px}
+[data-dock-position="top"] .dock-opening-label{bottom:auto;top:calc(100% + 7px)}
+[data-dock-position="left"] .dock-opening-label{bottom:auto;left:calc(100% + 7px);top:50%;transform:translateY(-50%)}
+[data-dock-position="right"] .dock-opening-label{bottom:auto;right:calc(100% + 7px);left:auto;top:50%;transform:translateY(-50%)}
+@keyframes dock-opening-pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.dock-opening-label i,.dock-loading{animation:none!important}}
+
+/* Em uma janela maximizada, a borda revela o dock sem mover o conteúdo. */
+:root[data-dock-position="bottom"]:has(.paje-window.is-active.is-maximized:not(.is-minimized)) {
+  --dock-bottom: 2px;
+}
+[data-dock-position="bottom"] .paje-desktop:has(.paje-window.is-active.is-maximized:not(.is-minimized)) paje-panel {
+  position: absolute;
+  z-index: 600;
+  inset: auto 0 0;
+  height: 2px;
+}
+[data-dock-position="bottom"] .paje-desktop:has(.paje-window.is-active.is-maximized:not(.is-minimized)) paje-panel .paje-panel {
+  translate: none;
+}
+[data-dock-position="bottom"] .paje-desktop:has(.paje-window.is-active.is-maximized:not(.is-minimized)) paje-panel:not(:hover):not(:has(:focus-visible,.has-popup)) .paje-panel {
+  opacity: 0; pointer-events: none;
+}
+[data-dock-position="bottom"] .paje-desktop:has(.paje-window.is-active.is-maximized:not(.is-minimized)) paje-panel:hover {
+  height: calc(var(--dock-depth) + 8px);
+}
+
+/* ==================== Dock Personalizado (Degradê / 3D) ==================== */
+[data-dock-style="custom"] .paje-panel {
+  background: var(--tribo-dock-custom-bg, var(--desk-chrome)) !important;
+  backdrop-filter: blur(var(--tribo-dock-custom-blur, 18px)) !important;
+  -webkit-backdrop-filter: blur(var(--tribo-dock-custom-blur, 18px)) !important;
+  border-radius: var(--tribo-dock-custom-radius, 18px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45) !important;
+}
+
+[data-dock-style="custom"][data-dock-custom-3d="true"] {
+  --dock-depth: calc(var(--dock-size) * 1.15 + 26px);
+}
+
+[data-dock-style="custom"][data-dock-custom-3d="true"] .paje-panel {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow: visible !important;
+  padding: 0 24px calc(var(--tribo-dock-custom-thick, 6px) + 12px) !important;
+  gap: 8px;
+  align-items: flex-end !important;
+  isolation: isolate;
+}
+
+[data-dock-style="custom"][data-dock-custom-3d="true"] .paje-panel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  bottom: var(--tribo-dock-custom-thick, 6px);
+  height: var(--tribo-dock-custom-shelf-h, 38px);
+  background: var(--tribo-dock-custom-bg, var(--desk-chrome));
+  backdrop-filter: blur(var(--tribo-dock-custom-blur, 18px));
+  -webkit-backdrop-filter: blur(var(--tribo-dock-custom-blur, 18px));
+  clip-path: var(--tribo-dock-custom-clip, polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%));
+  border-radius: var(--tribo-dock-custom-radius, 10px) var(--tribo-dock-custom-radius, 10px) 2px 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+[data-dock-style="custom"][data-dock-custom-3d="true"] .paje-panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--tribo-dock-custom-thick, 6px);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0.55)), var(--tribo-dock-custom-bg, var(--desk-chrome));
+  border-radius: 0 0 5px 5px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+[data-dock-style="custom"][data-dock-custom-3d="true"] .dock-art img:not(.dock-reflection),
+[data-dock-style="custom"][data-dock-custom-3d="true"] .paje-dock-shortcut img:not(.dock-reflection) {
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.55));
+}
+
+[data-dock-style="custom"][data-dock-custom-3d="true"][data-dock-position="top"] .paje-panel {
+  padding: calc(var(--tribo-dock-custom-thick, 6px) + 12px) 24px 0 !important;
+  align-items: flex-start !important;
+}
+[data-dock-style="custom"][data-dock-custom-3d="true"][data-dock-position="top"] .paje-panel::before {
+  top: var(--tribo-dock-custom-thick, 6px);
+  bottom: auto;
+  clip-path: var(--tribo-dock-custom-clip-top, polygon(0% 0%, 100% 0%, 90% 100%, 10% 100%));
+}
+[data-dock-style="custom"][data-dock-custom-3d="true"][data-dock-position="top"] .paje-panel::after {
+  top: 0;
+  bottom: auto;
+  border-radius: 5px 5px 0 0;
+}
+[data-dock-style="custom"][data-dock-custom-3d="true"][data-dock-position="left"] .paje-panel,
+[data-dock-style="custom"][data-dock-custom-3d="true"][data-dock-position="right"] .paje-panel {
+  padding: 18px 8px !important;
+  align-items: center !important;
+}
+[data-dock-style="custom"][data-dock-custom-3d="true"][data-dock-position="left"] .paje-panel::before {
+  inset: 0 0 0 28%;
+  height: auto;
+  clip-path: polygon(0 14px, 100% 0, 100% 100%, 0 calc(100% - 14px));
+}
+[data-dock-style="custom"][data-dock-custom-3d="true"][data-dock-position="right"] .paje-panel::before {
+  inset: 0 28% 0 0;
+  height: auto;
+  clip-path: polygon(0 0, 100% 14px, 100% calc(100% - 14px), 0 100%);
+}
+[data-dock-style="custom"][data-dock-custom-3d="true"]:is([data-dock-position="left"], [data-dock-position="right"]) .paje-panel::after {
+  display: none !important;
+}
+
+/* ==================== Animações de Hover do Dock (macOS + estilos) ==================== */
+.dock-art, .paje-dock-shortcut img {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease !important;
+  transform-origin: center bottom;
+}
+[data-dock-position="top"] .dock-art, [data-dock-position="top"] .paje-dock-shortcut img {
+  transform-origin: center top;
+}
+[data-dock-position="left"] .dock-art, [data-dock-position="left"] .paje-dock-shortcut img {
+  transform-origin: left center;
+}
+[data-dock-position="right"] .dock-art, [data-dock-position="right"] .paje-dock-shortcut img {
+  transform-origin: right center;
+}
+
+/* Desligado */
+[data-dock-anim="none"] .dock-item:hover .dock-art,
+[data-dock-anim="none"] .paje-dock-shortcut:hover img {
+  transform: none !important;
+}
+
+/* 1. Onda macOS (item central cresce + levanta, vizinhos acompanham em onda) */
+[data-dock-anim="wave"] .dock-item:hover .dock-art,
+[data-dock-anim="wave"] .paje-dock-shortcut:hover img {
+  transform: translateY(-7px) scale(var(--dock-anim-scale, 1.32)) !important;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.45));
+}
+[data-dock-anim="wave"] .dock-item:hover + .dock-item .dock-art,
+[data-dock-anim="wave"] .dock-item:has(+ .dock-item:hover) .dock-art,
+[data-dock-anim="wave"] .paje-dock-shortcut:hover + .paje-dock-shortcut img,
+[data-dock-anim="wave"] .paje-dock-shortcut:has(+ .paje-dock-shortcut:hover) img {
+  transform: translateY(-3px) scale(var(--dock-anim-neighbor, 1.15)) !important;
+}
+
+/* 2. Salto elástico (Bounce) */
+@keyframes tribo-dock-bounce {
+  0%   { transform: translateY(0) scale(1); }
+  45%  { transform: translateY(-12px) scale(var(--dock-anim-scale, 1.32)); }
+  75%  { transform: translateY(-3px) scale(calc(var(--dock-anim-scale, 1.32) * 0.94)); }
+  100% { transform: translateY(-7px) scale(var(--dock-anim-scale, 1.32)); }
+}
+[data-dock-anim="bounce"] .dock-item:hover .dock-art,
+[data-dock-anim="bounce"] .paje-dock-shortcut:hover img {
+  animation: tribo-dock-bounce 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+  filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.45));
+}
+
+/* 3. Zoom limpo */
+[data-dock-anim="zoom"] .dock-item:hover .dock-art,
+[data-dock-anim="zoom"] .paje-dock-shortcut:hover img {
+  transform: scale(var(--dock-anim-scale, 1.32)) !important;
+  filter: brightness(1.1) drop-shadow(0 5px 8px rgba(0, 0, 0, 0.35));
+}
+
+/* 4. Levitação 3D (Tilt) */
+[data-dock-anim="tilt"] .dock-item:hover .dock-art,
+[data-dock-anim="tilt"] .paje-dock-shortcut:hover img {
+  transform: perspective(260px) translateY(-8px) rotateX(12deg) rotateZ(-4deg) scale(var(--dock-anim-scale, 1.32)) !important;
+  filter: drop-shadow(0 12px 12px rgba(0, 0, 0, 0.55));
+}

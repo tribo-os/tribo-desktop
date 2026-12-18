@@ -1,0 +1,106 @@
+/* ==========================================================================
+   Pajé Desktop — A concha do Saci OS
+
+   Duas leituras do mesmo sistema, sob o mesmo papel de parede:
+
+   • modo desktop   — painel inferior, menu por categorias, janelas
+   • modo futurista — anel de categorias no centro e HUD de telemetria real
+
+   Trocar de modo não troca de página: os dois estão sempre no DOM e o atributo
+   `data-mode` da concha decide qual respira. Por isso as janelas guardam o
+   estado dos aplicativos — nenhum quadro é recarregado na troca.
+   ========================================================================== */
+
+@import url('surface.css');
+@import url('windows.css');
+@import url('panel.css');
+@import url('topbar.css');
+@import url('top-fan.css');
+@import url('dock-settings.css');
+@import url('search.css');
+@import url('radial.css');
+@import url('hud.css');
+@import url('settings.css');
+
+:root {
+  --desk-panel-height: 46px;
+
+  /* O cromo do painel e dos menus fica translúcido sobre o papel de parede. */
+  --desk-chrome: rgba(18, 18, 18, 0.78);
+  --desk-chrome-solid: #161616;
+  --desk-glass: blur(20px) saturate(1.25);
+
+  --desk-hover: rgba(255, 255, 255, 0.07);
+  --desk-hover-strong: rgba(255, 255, 255, 0.13);
+  --desk-sunken: rgba(0, 0, 0, 0.34);
+  --desk-line: rgba(255, 255, 255, 0.09);
+  --desk-tint: rgba(230, 126, 34, 0.16);
+  --desk-tint-strong: rgba(230, 126, 34, 0.3);
+
+  /* As duas colunas do HUD. A faixa de análise se encaixa entre elas. */
+  --desk-hud-left: 240px;
+  --desk-hud-right: 282px;
+
+  /* O HUD tem paleta própria: traço âmbar sobre vidro escuro. */
+  --desk-hud-bg: rgba(10, 11, 13, 0.56);
+  --desk-hud-line: rgba(230, 126, 34, 0.32);
+  --desk-hud-edge: rgba(243, 181, 63, 0.75);
+  --desk-hud-glow: rgba(243, 181, 63, 0.22);
+  --desk-hud-key: #F3B53F;
+
+  --desk-ui-lg: .9375rem;
+  --desk-ui: .8125rem;
+  --desk-ui-sm: var(--paje-font-size-xs);
+  --desk-ui-xs: .6875rem;
+
+  /* A troca de modo dura o mesmo que a classe `is-switching` do desktop.js. */
+  --desk-mode-ease: 0.55s cubic-bezier(0.22, 0.9, 0.2, 1);
+}
+
+[data-theme="light"] {
+  --desk-chrome: rgba(250, 250, 252, 0.8);
+  --desk-chrome-solid: #FFFFFF;
+  --desk-hover: rgba(0, 0, 0, 0.06);
+  --desk-hover-strong: rgba(0, 0, 0, 0.1);
+  --desk-sunken: rgba(0, 0, 0, 0.07);
+  --desk-line: rgba(0, 0, 0, 0.1);
+
+  /* O HUD permanece escuro mesmo no tema claro: é uma leitura noturna do
+     sistema, e traço âmbar sobre fundo claro perde contraste. */
+  --desk-hud-bg: rgba(12, 13, 15, 0.72);
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--desk-ui);
+}
+
+body {
+  background-color: #0B0B0C;
+  /* O papel de parede entra como variável: o desktop.js troca só a URL. */
+  --paje-wallpaper: none;
+}
+
+/* Nada aqui usa seleção de texto por acidente — é uma área de trabalho. */
+.paje-desktop {
+  user-select: none;
+}
+
+.paje-desktop input,
+.paje-desktop code {
+  user-select: text;
+}
+
+dialog.beethoven-recorder {
+  position: fixed; inset: 0; margin: auto; box-sizing: border-box;
+  width: min(25rem, 94vw); height: fit-content; padding: 1.25rem;
+  color: var(--paje-color-text); background: var(--paje-color-surface);
+  border: 1px solid var(--paje-color-border); border-radius: var(--paje-radius-md);
+}
+.beethoven-recorder::backdrop { background: rgb(0 0 0 / .65); }
+.beethoven-recorder h2 { font-size: 1.2rem; margin: 0 0 1rem; }
+.beethoven-recorder select { display:block; width:100%; margin:.4rem 0; }
+.beethoven-recorder :is(select,button) { color:inherit; background:var(--paje-color-bg); border:1px solid var(--paje-color-border); border-radius:var(--paje-radius-md); padding:.5rem; }
+.beethoven-recorder [role=status] { margin:.75rem 0; }
