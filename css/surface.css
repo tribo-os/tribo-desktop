@@ -218,3 +218,39 @@
 .paje-desk-icon{gap:6px;padding-block:4px}
 [data-icon-style="mono"] :is(.paje-desk-icon-art,.paje-search-art,.dock-art,.paje-dock-shortcut,.paje-app-icon){filter:grayscale(1)}
 [data-icon-style="vivid"] :is(.paje-desk-icon-art,.paje-search-art,.dock-art,.paje-dock-shortcut,.paje-app-icon){filter:saturate(1.55) contrast(1.06)}
+
+/* Lixeira exclusiva da Área de Trabalho com suporte a Drag & Drop */
+.paje-desk-icon.is-trash .paje-desk-icon-art {
+  position: relative;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.paje-desk-icon.is-trash.is-drop-target .paje-desk-icon-art {
+  transform: scale(1.12);
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.24);
+  box-shadow: 0 0 22px rgba(239, 68, 68, 0.55);
+  color: #fca5a5;
+}
+
+.paje-trash-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.paje-trash-badge[hidden] {
+  display: none;
+}

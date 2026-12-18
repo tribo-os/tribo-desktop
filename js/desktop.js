@@ -263,25 +263,148 @@ export class PajeDesktop {
 
   renderIcons() {
     const host = document.querySelector('#paje-desktop-icons');
-    if(!host)return;
-    host.innerHTML = APPS.map(app => `
-      <button type="button" class="paje-desk-icon" data-app="${app.id}" style="--accent: ${app.accent}">
+    if (!host) return;
+    host.innerHTML = `
+      <button type="button" class="paje-desk-icon is-trash" id="paje-desktop-trash" data-trash="true" style="--accent: #ef4444" title="Arraste arquivos aqui para excluir ou dê duplo clique para abrir a Lixeira">
         <span class="paje-desk-icon-art">
-          ${app.logo ? `<img src="${app.logo}" alt="" loading="lazy" />`
-                     : `<paje-symbol name="${app.icon}" size="26"></paje-symbol>`}
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+            <path d="M10 11v6"/>
+            <path d="M14 11v6"/>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+          </svg>
+          <span class="paje-trash-badge" id="paje-trash-badge" hidden>0</span>
         </span>
-        <span></span>
+        <span>Lixeira</span>
       </button>
-    `).join('');
+    `;
 
-    host.querySelectorAll('[data-app]').forEach(button => {
-      button.lastElementChild.textContent=appById(button.dataset.app).name;
-      button.addEventListener('dblclick', () => windows.open(button.dataset.app));
-      button.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') windows.open(button.dataset.app);
+    const trashBtn = host.querySelector('#paje-desktop-trash');
+    if (!trashBtn) return;
+
+    const refreshTrashCount = async () => {
+      try {
+        const res = await fetch('/api/apps/saci/pastas?path=.Trash', { credentials: 'include', cache: 'no-store' });
+        if (!res.ok) return;
+        const items = await res.json();
+        const count = Array.isArray(items) ? items.length : 0;
+        const badge = trashBtn.querySelector('#paje-trash-badge');
+        if (badge) {
+          badge.textContent = String(count);
+          badge.hidden = count === 0;
+        }
+        trashBtn.classList.toggle('is-full', count > 0);
+      } catch {}
+    };
+
+    const openTrash = () => {
+      const saciApp = APPS.find(a => a.id === 'web-saci' || a.id === 'saci');
+      if (saciApp) {
+        const win = windows.open(saciApp.id);
+        const reqId = Date.now();
+        const sendNav = () => {
+          const frame = document.querySelector(`[data-window-id="${win?.id}"] iframe, iframe[src*="/saci/"]`);
+          frame?.contentWindow?.postMessage({ type: 'paje:open-library', path: '.Trash', request: reqId }, '*');
+        };
+        setTimeout(sendNav, 250);
+        setTimeout(sendNav, 800);
+      }
+    };
+
+    const emptyTrash = async () => {
+      try {
+        const res = await fetch('/api/apps/saci/operacoes', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'empty' })
+        });
+        if (res.ok) {
+          await refreshTrashCount();
+          document.querySelectorAll('iframe[src*="/saci/"]').forEach(f => {
+            f.contentWindow?.postMessage({ type: 'saci:refresh' }, '*');
+          });
+        }
+      } catch {}
+    };
+
+    trashBtn.addEventListener('dblclick', openTrash);
+    trashBtn.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') openTrash();
+    });
+
+    trashBtn.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      let menu = document.getElementById('paje-desk-ctx');
+      if (menu) menu.remove();
+      menu = document.createElement('div');
+      menu.id = 'paje-desk-ctx';
+      menu.setAttribute('role', 'menu');
+      menu.style.cssText = 'position:fixed;z-index:2147483000;min-width:190px;padding:6px;border-radius:12px;background:var(--paje-color-surface,#141923);color:var(--paje-color-text,#f0f6fc);border:1px solid var(--paje-color-border,rgba(255,255,255,.16));box-shadow:0 18px 48px rgba(0,0,0,.6);display:grid;gap:2px;font-size:13px;';
+      const actions = [
+        { label: 'Abrir Lixeira', run: openTrash },
+        { label: 'Esvaziar Lixeira', run: emptyTrash }
+      ];
+      for (const act of actions) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = act.label;
+        b.style.cssText = 'padding:8px 10px;border:0;border-radius:8px;background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit;';
+        b.onmouseenter = () => { b.style.background = 'rgba(255,255,255,.08)'; };
+        b.onmouseleave = () => { b.style.background = 'transparent'; };
+        b.onclick = () => { menu.remove(); act.run(); };
+        menu.appendChild(b);
+      }
+      menu.style.left = Math.min(event.clientX, window.innerWidth - 210) + 'px';
+      menu.style.top = Math.min(event.clientY, window.innerHeight - 100) + 'px';
+      document.body.appendChild(menu);
+      const dismiss = e => { if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('pointerdown', dismiss, true); } };
+      document.addEventListener('pointerdown', dismiss, true);
+    });
+
+    // Drag & Drop de arquivos/pastas (do Saci) direto para a Lixeira do Desktop
+    trashBtn.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      trashBtn.classList.add('is-drop-target');
+    });
+    trashBtn.addEventListener('dragleave', () => {
+      trashBtn.classList.remove('is-drop-target');
+    });
+    trashBtn.addEventListener('drop', async (event) => {
+      event.preventDefault();
+      trashBtn.classList.remove('is-drop-target');
+      let paths = [];
+      try {
+        const raw = event.dataTransfer?.getData('application/x-saci-items');
+        if (raw) paths = JSON.parse(raw);
+      } catch {}
+      if (!paths.length) {
+        const txt = (event.dataTransfer?.getData('text/plain') || '').trim();
+        if (txt) {
+          paths = txt.split('\n').map(line => line.trim().replace(/^\/?Workspace\/?/i, '')).filter(Boolean);
+        }
+      }
+      if (!paths.length) return;
+      for (const path of paths) {
+        try {
+          await fetch('/api/apps/saci/operacoes', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'trash', path })
+          });
+        } catch {}
+      }
+      await refreshTrashCount();
+      document.querySelectorAll('iframe[src*="/saci/"]').forEach(f => {
+        f.contentWindow?.postMessage({ type: 'saci:refresh' }, '*');
       });
     });
 
+    refreshTrashCount();
   }
 
   showDesktopContextMenu(x, y) {
