@@ -615,7 +615,17 @@ window.addEventListener('message', async event => {
     globalEventBus.emit('tribo:catalog-changed',event.data);
     return;
   }
+  if (store && event.source===store.contentWindow && event.origin===location.origin
+      && event.data?.type==='tribo:reload-desktop') {
+    location.reload();
+    return;
+  }
   if (!store || event.source !== store.contentWindow || event.origin !== location.origin || event.data?.type !== 'saci:abrir-web') return;
+  if (event.data.id==='tribo-os--46e84829dab14474aef30cfd8e479756') {
+    await graphicApps();
+    if (appById('terminal')) windows.open('terminal');
+    return;
+  }
   await registerWebApps();
   const entry=appById('web-'+event.data.id);
   if(entry) windows.open(entry.id);
@@ -701,7 +711,8 @@ async function listenForLaunch(){
       const native=id.startsWith('externo-');
       if(native)await graphicApps();
       else await registerWebApps();
-      const app=appById(native || id==='loja' ? id : 'web-'+id);
+      const target=id==='tribo-os--46e84829dab14474aef30cfd8e479756'?'terminal':id;
+      const app=appById(native || target==='loja' || target==='terminal' ? target : 'web-'+target);
       if(app && !document.querySelector('dialog[open] iframe[title="Tribo OS"]')){
         const win=windows.open(app.id);
         await new Promise(resolve=>requestAnimationFrame(resolve));
