@@ -37,6 +37,14 @@ async function embeddedStyle() {
   return embeddedCss;
 }
 
+const resizeEdges = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
+
+function applyBounds(element, win) {
+  for (const [style, key] of [['left','x'], ['top','y'], ['width','width'], ['height','height']]) {
+    element.style[style] = `${win[key]}px`;
+  }
+}
+
 export class PajeWindows extends PajeElement {
   constructor() {
     super();
@@ -125,7 +133,7 @@ export class PajeWindows extends PajeElement {
 
       <div class="paje-window-body">${this.body(win)}</div>
 
-      <span class="paje-window-grip" data-resize></span>
+      ${resizeEdges.map(edge => `<span class="paje-window-resize" data-resize="${edge}" aria-hidden="true"></span>`).join('')}
     `;
 
     element.classList.toggle('is-native', win.kind === 'native');
@@ -160,12 +168,7 @@ export class PajeWindows extends PajeElement {
     element.classList.toggle('is-maximized', win.maximized);
     element.style.zIndex = String(win.z);
 
-    if (!win.maximized) {
-      element.style.left = `${win.x}px`;
-      element.style.top = `${win.y}px`;
-      element.style.width = `${win.width}px`;
-      element.style.height = `${win.height}px`;
-    }
+    if (!win.maximized) applyBounds(element, win);
 
     element.setAttribute("aria-label", win.title);
     const titleEl = element.querySelector('.paje-window-title');
@@ -337,36 +340,42 @@ export class PajeWindows extends PajeElement {
    * Arrastar e redimensionar cobrem o quadro com um véu: sem isso o ponteiro
    * entra no documento da aplicação e o gesto morre no meio.
    */
-  withVeil(element, handler, done) {
+  withVeil(element, handle, pointerId, handler, done) {
     const veil = element.querySelector('[data-veil]');
-    veil.classList.add('is-on');
-
-    const finish = (event) => {
+    const move = event => {
+      if (event.pointerId === pointerId) handler(event);
+    };
+    const finish = event => {
+      if (event.type !== 'blur' && event.pointerId !== pointerId) return;
       veil.classList.remove('is-on');
-      document.removeEventListener('pointermove', handler);
+      document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', finish);
-      document.removeEventListener('pointercancel',finish);
-      window.removeEventListener('blur',finish);
-      done?.(event.type==='pointerup',event);
+      document.removeEventListener('pointercancel', finish);
+      handle.removeEventListener('lostpointercapture', finish);
+      window.removeEventListener('blur', finish);
+      if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+      done?.(event.type === 'pointerup', event);
     };
 
-    document.addEventListener('pointermove', handler);
+    handle.setPointerCapture(pointerId);
+    veil.classList.add('is-on');
+    document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', finish);
-    document.addEventListener('pointercancel',finish);
-    window.addEventListener('blur',finish);
+    document.addEventListener('pointercancel', finish);
+    handle.addEventListener('lostpointercapture', finish);
+    window.addEventListener('blur', finish);
   }
 
   bindDrag(element, id) {
     const bar = element.querySelector('[data-drag]');
 
     bar.addEventListener('pointerdown', (event) => {
-      if (event.target.closest('[data-act]')) return;
+      if (!event.isPrimary || event.button !== 0 || event.target.closest('[data-act]')) return;
 
       const win = windows.find(id);
       if (!win || win.maximized) return;
 
       let tile='';
-      bar.setPointerCapture(event.pointerId);
       const startX = event.clientX - win.x;
       const startY = event.clientY - win.y;
 
@@ -384,7 +393,7 @@ export class PajeWindows extends PajeElement {
         if (buraco) windows.placeNative(id, buraco);
       };
 
-      this.withVeil(element, onMove,(commit,release)=>{
+      this.withVeil(element, bar, event.pointerId, onMove, (commit,release)=>{
         preview('');
         if(!commit||Math.hypot(release.clientX-event.clientX,release.clientY-event.clientY)<4)return;
         tile=edge(release.clientX,release.clientY);
@@ -396,32 +405,49 @@ export class PajeWindows extends PajeElement {
   }
 
   bindResize(element, id) {
-    const grip = element.querySelector('[data-resize]');
+    for (const handle of element.querySelectorAll('[data-resize]')) {
+      handle.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        const win = windows.find(id);
+        if (!win || win.maximized || win.minimized || win.openingGraphic) return;
 
-    grip.addEventListener('pointerdown', (event) => {
-      event.stopPropagation();
-      const win = windows.find(id);
-      if (!win || win.maximized) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const direction = handle.dataset.resize;
+        const west = direction.includes('w'), north = direction.includes('n');
+        const horizontal = west || direction.includes('e');
+        const vertical = north || direction.includes('s');
+        const start = { x: win.x, y: win.y, width: win.width, height: win.height };
+        const anchor = {
+          right: west ? start.x + start.width : undefined,
+          bottom: north ? start.y + start.height : undefined
+        };
+        const hole = element.querySelector('[data-hole]');
+        let changed = false;
 
-      const startX = event.clientX;
-      const startY = event.clientY;
-      grip.setPointerCapture(event.pointerId);
-      const startWidth = win.width;
-      const startHeight = win.height;
+        const onMove = move => {
+          const dx = horizontal ? move.clientX - event.clientX : 0;
+          const dy = vertical ? move.clientY - event.clientY : 0;
+          if (!changed && !dx && !dy) return;
+          const current = windows.find(id);
+          if (!current || current.maximized || current.minimized) return;
 
-      const buraco = element.querySelector('[data-hole]');
+          const width = horizontal ? start.width + (west ? -dx : dx) : undefined;
+          const height = vertical ? start.height + (north ? -dy : dy) : undefined;
+          if (!windows.resize(id, width, height, anchor)) return;
+          changed = true;
+          applyBounds(element, current);
+          if (hole) windows.placeNative(id, hole);
+        };
 
-      const onMove = (move) => {
-        const width = startWidth + (move.clientX - startX);
-        const height = startHeight + (move.clientY - startY);
-        windows.resize(id, width, height);
-        element.style.width = `${windows.find(id).width}px`;
-        element.style.height = `${windows.find(id).height}px`;
-        if (buraco) windows.placeNative(id, buraco);
-      };
-
-      this.withVeil(element, onMove);
-    });
+        element.style.cursor = getComputedStyle(handle).cursor;
+        this.withVeil(element, handle, event.pointerId, onMove, (commit, release) => {
+          element.style.removeProperty('cursor');
+          if (commit) onMove(release);
+          if (changed && windows.find(id)) windows.emit();
+        });
+      });
+    }
   }
 
   setupEvents() {

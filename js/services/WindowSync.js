@@ -187,7 +187,8 @@ export function connect(manager,refresh){
         const w=manager.find(id);
         if(!w?.remoteKey||manager.replaying)return original(id,...args);
         if(op==='bounds'){
-          original(id,...args);
+          const result=original(id,...args);
+          if(method==='resize'&&!result)return result;
           clearTimeout(w.pendingBounds);
           const next=bounds(w);
           if(method==='move'&&w.sourceBounds)next.splice(2,2,...w.sourceBounds.slice(2));
@@ -195,7 +196,7 @@ export function connect(manager,refresh){
             delete w.pendingBounds;
             send({op,key:w.remoteKey,bounds:next,tile:w.tile});
           },35);
-          return;
+          return result;
         }
         if(op==='focus'&&manager.activeId===id&&!w.minimized)return;
         send({op:op==='min'&&w.minimized?'focus':op,key:w.remoteKey});

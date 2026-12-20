@@ -375,12 +375,18 @@ export class WindowManager {
     win.y = y;
   }
 
-  resize(id, width, height) {
+  resize(id, width, height, { right, bottom } = {}) {
     const win = this.find(id);
-    if (!win || win.maximized) return;
-    win.tile=null;
-    win.width = Math.max(win.appId === "terminal" ? Math.min(780, innerWidth) : 360, width);
-    win.height = Math.max(win.appId === "terminal" ? Math.min(540, innerHeight-40) : 240, height);
+    if (!win || win.maximized || win.minimized) return false;
+    const minWidth = Math.min(win.appId === 'terminal' ? 780 : 360, innerWidth);
+    const minHeight = Math.min(win.appId === 'terminal' ? 540 : 240, Math.max(1, innerHeight - 40));
+    const nextWidth = width === undefined ? win.width : Math.max(minWidth, width);
+    const nextHeight = height === undefined ? win.height : Math.max(minHeight, height);
+    const x = right === undefined ? win.x : right - nextWidth;
+    const y = bottom === undefined ? win.y : bottom - nextHeight;
+    if (x === win.x && y === win.y && nextWidth === win.width && nextHeight === win.height) return false;
+    Object.assign(win, { x, y, width: nextWidth, height: nextHeight, tile: null });
+    return true;
   }
 
   setTitle(id, title) {
