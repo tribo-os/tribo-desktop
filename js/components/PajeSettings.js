@@ -34,9 +34,21 @@ function openSettings(section) {
 window.addEventListener('tribo:settings', () => openSettings(null));
 window.addEventListener('paje:dock-customize', () => openSettings('dock'));
 
-function isWallpaperApp(app) {
-  const services = app.git_instalado?.servicos || app.git?.servicos || [];
-  return app.copia_instalada && services.some(s => s === 'desktop.wallpaper' || s.startsWith('desktop.wallpaper.'));
+async function installedWallpaper(app) {
+  if (!app.copia_instalada) return null;
+  const manifest = app.git_instalado || app.git;
+  const declared = manifest?.servicos?.some(service =>
+    service === 'desktop.wallpaper' || service.startsWith('desktop.wallpaper.'));
+  if (manifest && !declared) return null;
+
+  let metadata;
+  try {
+    const response = await fetch(`/api/paje/wallpapers/animated/${encodeURIComponent(app.id)}`, { cache: 'no-store' });
+    if (response.ok) metadata = await response.json();
+  } catch { /* O manifesto da Loja continua válido sem metadados opcionais. */ }
+
+  if (!declared && metadata?.protocolo !== 1) return null;
+  return { id: app.id, name: metadata?.nome || app.nome || app.id, metadata };
 }
 
 async function mountWallpaper(host, lang) {
@@ -240,16 +252,13 @@ async function mountWallpaper(host, lang) {
   try {
     const res = await fetch('/api/loja/apps', { cache: 'no-store' });
     const data = res.ok ? await res.json() : { apps: [] };
-    const animated = (data.apps || []).filter(isWallpaperApp);
+    const animated = (await Promise.all((data.apps || []).map(installedWallpaper))).filter(Boolean);
     if (!animated.length) {
       creditsBox.textContent = labels[4];
     } else {
       for (const app of animated) {
-        animSelect.add(new Option(app.nome || app.id, app.id));
-        try {
-          const mRes = await fetch(`/api/paje/wallpapers/animated/${encodeURIComponent(app.id)}`, { cache: 'no-store' });
-          if (mRes.ok) metaById.set(app.id, await mRes.json());
-        } catch { /* metadados opcionais */ }
+        animSelect.add(new Option(app.name, app.id));
+        if (app.metadata) metaById.set(app.id, app.metadata);
       }
       const current = desktopState.get('animatedWallpaper') || '';
       if (animated.some(a => a.id === current)) animSelect.value = current;
