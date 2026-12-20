@@ -543,28 +543,37 @@ paje-launcher.is-open {
   box-shadow:0 8px 24px #0004,inset 0 1px 0 #ffffff22;
 }
 [data-dock-compact="true"][data-dock-style="glass"] .dock-item.is-active{background:var(--desk-hover);box-shadow:none}
-/* A base é um plano real em perspectiva, não uma caixa por trás dos ícones.
-   O comprimento da prateleira segue o conteúdo e a borda tem espessura. */
+/* O Dock e sua miniatura usam os mesmos materiais do tema. */
+:is([data-dock-style="shelf"], .style-shelf) {
+  --shelf-angle: 180deg;
+  --shelf-highlight: color-mix(in srgb, var(--paje-color-surface-elevated) 83%, var(--paje-color-text));
+  --shelf-plane: color-mix(in srgb, var(--paje-color-surface-elevated) 88%, transparent);
+  --shelf-edge: color-mix(in srgb, var(--paje-color-border) 65%, var(--paje-color-text));
+  --shelf-surface: linear-gradient(var(--shelf-angle), var(--shelf-edge) 0 1px,
+    var(--shelf-plane) 1px 19%, var(--shelf-highlight) 62%, var(--shelf-plane) 100%);
+  --shelf-front: linear-gradient(var(--shelf-angle), var(--shelf-edge) 0 1px,
+    var(--paje-color-surface-elevated) 1px, var(--paje-color-bg) 100%);
+}
 [data-dock-compact="true"][data-dock-style="shelf"]{
   --dock-depth:calc(var(--dock-size) + 26px);
   --shelf-depth:calc(var(--dock-size) * .54);
   --shelf-bevel:calc(var(--dock-size) * .30);
+  --shelf-thickness:clamp(4px, calc(var(--dock-size) * .12), 7px);
 }
 [data-dock-compact="true"][data-dock-style="shelf"] .paje-panel{
   background:transparent;border:0;box-shadow:none;backdrop-filter:none;overflow:visible;
   padding:0 18px 18px;gap:7px;align-items:flex-end;isolation:isolate;
 }
 [data-dock-compact="true"][data-dock-style="shelf"] .paje-panel::before{
-  content:"";position:absolute;z-index:-1;left:0;right:0;bottom:3px;
+  content:"";position:absolute;z-index:-1;left:0;right:0;bottom:var(--shelf-thickness);
   height:var(--shelf-depth);
   clip-path:polygon(var(--shelf-bevel) 0,calc(100% - var(--shelf-bevel)) 0,100% 100%,0 100%);
-  background:linear-gradient(180deg,#708997bb 0%,#b9cbd5df 45%,#728a9cd9 84%,#c5d4dcf0 100%);
-  border:0;
+  background:var(--shelf-surface);
 }
 [data-dock-compact="true"][data-dock-style="shelf"] .paje-panel::after{
-  content:"";position:absolute;z-index:-1;left:0;right:0;bottom:0;height:5px;
-  background:linear-gradient(#dce6eb,#617886 65%,#293e4c);border-radius:0 0 3px 3px;
-  box-shadow:0 5px 8px #0009,0 1px 0 #0008;
+  content:"";position:absolute;z-index:-1;left:0;right:0;bottom:0;height:var(--shelf-thickness);
+  background:var(--shelf-front);border-radius:0 0 4px 4px;
+  box-shadow:0 6px 12px #0005;
 }
 .dock-reflection{display:none!important}
 [data-dock-compact="true"][data-dock-style="shelf"] .dock-art{position:relative}
@@ -577,9 +586,9 @@ paje-launcher.is-open {
 }
 [data-dock-compact="true"][data-dock-style="shelf"] .paje-dock-shortcut .dock-reflection{left:5px;top:calc(100% - 5px);width:calc(100% - 10px);height:30%}
 [data-dock-compact="true"][data-dock-style="shelf"] :is(.dock-item,.paje-dock-shortcut,.paje-start){background:transparent;box-shadow:none;padding-bottom:3px}
-[data-dock-compact="true"][data-dock-style="shelf"] .dock-indicator{bottom:-12px;background:#152f42;box-shadow:0 0 3px #ecffff}
+[data-dock-compact="true"][data-dock-style="shelf"] .dock-indicator{bottom:-12px;background:var(--paje-color-primary);box-shadow:0 0 0 1px var(--paje-color-bg)}
 [data-dock-compact="true"][data-dock-style="shelf"] .paje-tray{align-self:flex-end;margin-bottom:1px}
-[data-dock-compact="true"][data-dock-style="shelf"] .paje-dock-divider{align-self:flex-end;margin-bottom:0;height:30%;background:#263d4b80}
+[data-dock-compact="true"][data-dock-style="shelf"] .paje-dock-divider{align-self:flex-end;margin-bottom:0;height:30%;background:var(--paje-color-border)}
 [data-dock-compact="true"][data-dock-style="flat"] .paje-panel{
   background:var(--desk-chrome-solid);border:1px solid var(--desk-line);border-radius:var(--paje-radius-sm);box-shadow:0 4px 16px #0005;backdrop-filter:none;
 }
@@ -589,17 +598,21 @@ paje-launcher.is-open {
   box-shadow:inset 0 1px 0 #ffffff80,inset 0 -2px 0 #172b37a0,0 7px 22px #0005;
 }
 [data-dock-compact="true"][data-dock-style="metal"] .dock-item.is-active{background:#182a3a55;box-shadow:inset 0 0 0 1px #ddeaf844}
-[data-dock-compact="true"][data-dock-style="metal"] :is(.paje-tray-btn,.paje-start,.paje-clock),
-[data-dock-compact="true"][data-dock-style="shelf"] :is(.paje-tray-btn,.paje-start,.paje-clock){color:#f2f7fb}
+[data-dock-compact="true"][data-dock-style="metal"] :is(.paje-tray-btn,.paje-start,.paje-clock){color:#f2f7fb}
+[data-dock-compact="true"][data-dock-style="shelf"] :is(.paje-tray-btn,.paje-start,.paje-clock){color:var(--paje-color-text)}
 [data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="left"] .paje-panel,
 [data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="right"] .paje-panel{padding:18px 6px;align-items:center}
-[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="left"] .paje-panel::before{inset:0 0 0 36%;height:auto;clip-path:polygon(0 12px,100% 0,100% 100%,0 calc(100% - 12px))}
-[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="right"] .paje-panel::before{inset:0 36% 0 0;height:auto;clip-path:polygon(0 0,100% 12px,100% calc(100% - 12px),0 100%)}
+[data-dock-style="shelf"][data-dock-position="left"]{--shelf-angle:270deg}
+[data-dock-style="shelf"][data-dock-position="right"]{--shelf-angle:90deg}
+[data-dock-style="shelf"][data-dock-position="top"]{--shelf-angle:0deg}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="left"] .paje-panel::before{inset:0 36% 0 var(--shelf-thickness);height:auto;clip-path:polygon(0 0,100% 12px,100% calc(100% - 12px),0 100%)}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="right"] .paje-panel::before{inset:0 var(--shelf-thickness) 0 36%;height:auto;clip-path:polygon(0 12px,100% 0,100% 100%,0 calc(100% - 12px))}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="left"] .paje-panel::after{inset:0 auto 0 0;width:var(--shelf-thickness);height:auto;border-radius:4px 0 0 4px}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="right"] .paje-panel::after{inset:0 0 0 auto;width:var(--shelf-thickness);height:auto;border-radius:0 4px 4px 0}
 [data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="top"] .paje-panel{padding:18px 18px 0;align-items:flex-start}
-[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="top"] .paje-panel::before{inset:3px 0 auto;clip-path:polygon(0 0,100% 0,calc(100% - var(--shelf-bevel)) 100%,var(--shelf-bevel) 100%)}
-[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="top"] .paje-panel::after{top:0;bottom:auto}
-[data-dock-compact="true"][data-dock-style="shelf"]:not([data-dock-position="bottom"]) .dock-reflection,
-[data-dock-compact="true"][data-dock-style="shelf"]:is([data-dock-position="left"],[data-dock-position="right"]) .paje-panel::after{display:none!important}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="top"] .paje-panel::before{inset:var(--shelf-thickness) 0 auto;clip-path:polygon(0 0,100% 0,calc(100% - var(--shelf-bevel)) 100%,var(--shelf-bevel) 100%)}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="top"] .paje-panel::after{top:0;bottom:auto;border-radius:4px 4px 0 0}
+[data-dock-compact="true"][data-dock-style="shelf"]:not([data-dock-position="bottom"]) .dock-reflection{display:none!important}
 [data-dock-compact="true"][data-dock-style="shelf"]:not([data-dock-position="bottom"]) .dock-indicator{bottom:0}
 /* A perspectiva fica legível mesmo com ícones pequenos, e a bandeja mantém
    contraste próprio sem parecer um aplicativo apoiado na prateleira. */
@@ -610,15 +623,8 @@ paje-launcher.is-open {
 }
 [data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="bottom"] .paje-panel{padding:0 24px 20px;gap:9px}
 [data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="bottom"] .paje-panel :is(.dock-item,.paje-dock-shortcut,.paje-start){width:calc(var(--dock-size)*1.15);min-width:calc(var(--dock-size)*1.15);height:calc(var(--dock-size)*1.2)}
-[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="bottom"] .dock-reflection{opacity:.35;height:42%;mask-image:linear-gradient(to top,#000 15%,transparent 100%)}
+[data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="bottom"] .dock-reflection{opacity:.22;height:40%;mask-image:linear-gradient(to top,#000 8%,transparent 96%)}
 [data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="bottom"] .paje-tray{background:var(--desk-chrome-solid);border:1px solid var(--desk-line);border-radius:var(--paje-radius-md);padding:4px 8px;margin-bottom:1px}
-/* Vidro de energia azul e âmbar, inspirado na paleta do personagem Tribo. */
-[data-dock-compact="true"][data-dock-style="shelf"] .paje-panel::before{
- background:linear-gradient(180deg,#092737cf 0%,#215e78d1 41%,#49a9b9db 75%,#e5bd71e8 100%);
-}
-[data-dock-compact="true"][data-dock-style="shelf"] .paje-panel::after{
- background:linear-gradient(#e8af57,#8a481a 40%,#172e46 80%);box-shadow:0 3px 12px #24a2c044,0 6px 12px #0008;
-}
 .dock-loading,.dock-error{display:none;position:absolute;pointer-events:none}
 .dock-item.is-opening .dock-loading{display:block;bottom:0;right:0;width:15px;height:15px;border-radius:50%;border:2px solid var(--desk-line);border-top-color:var(--paje-color-primary);background:var(--desk-chrome-solid);animation:dock-spin .8s linear infinite;z-index:2}
 .dock-item.has-error:not(.is-opening) .dock-error{display:grid;place-items:center;right:0;bottom:0;width:16px;height:16px;border-radius:50%;background:var(--paje-color-danger);color:#fff;font-weight:700;font-size:11px;z-index:2}
