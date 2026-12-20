@@ -1,0 +1,143 @@
+diff --git a/builder/builder.py b/builder/builder.py
+index 99c1e82..286da15 100644
+--- a/builder/builder.py
++++ b/builder/builder.py
+@@ -192,6 +192,7 @@ def build(mode, job):
+                     (INST/"sistema/tribo.service", runtime + "tribo.service"),
+                     (INST/"sistema/tribo-services.sh", runtime + "tribo-services.sh"),
+                     (INST/"quiosque/paje.cfg", "/usr/local/lib/firefox/paje.cfg"),
++                    (INST/"quiosque/capture", "/usr/local/lib/firefox/tribo-capture"),
+                     (INST/"quiosque/paje-prefs.js", "/usr/local/lib/firefox/defaults/pref/paje-prefs.js"),
+                     (INST/"grafico", runtime + "grafico"),
+                     (INST/"ports.sqlite", runtime + "ports.sqlite"),
+diff --git a/instalador/api/domain_modules.py b/instalador/api/domain_modules.py
+index f3e679c..b2babcd 100644
+--- a/instalador/api/domain_modules.py
++++ b/instalador/api/domain_modules.py
+@@ -2,12 +2,14 @@
+ import asyncio
+ import base64
+ import hashlib
++import grp
+ import json
+ import logging
+ import os
+ from pathlib import Path
+ import pwd
+ import socket
++import stat
+ import sys
+ from datetime import datetime, timezone
+ from tempfile import NamedTemporaryFile
+@@ -98,10 +100,36 @@ async def invalidate(ident):
+             await old.close()
+
+
++def workspace_xorg(user):
++    """Pass only the active desktop account's Xorg settings to its trusted worker."""
++    try:
++        marker = Path('/var/run/tribo-display-auth')
++        marker_info = marker.lstat()
++        if not stat.S_ISREG(marker_info.st_mode) or marker_info.st_uid != 0 or marker_info.st_mode & 0o077:
++            return {}, []
++        authority = Path(marker.read_text().strip())
++        info = authority.lstat()
++        if (not authority.is_absolute() or not stat.S_ISREG(info.st_mode)
++                or info.st_uid != user.pw_uid or info.st_mode & 0o077):
++            return {}, []
++    except (OSError, ValueError):
++        return {}, []
++    groups = []
++    try:
++        video = grp.getgrnam('video')
++        if user.pw_name in video.gr_mem and video.gr_gid != user.pw_gid:
++            groups.append(video.gr_gid)
++    except KeyError:
++        pass
++    return {'DISPLAY': ':0', 'XAUTHORITY': str(authority)}, groups
++
++
+ async def start(instance, root, ident):
+     parent, child = socket.socketpair()
+     try:
+         opts = {}
++        env = {'PATH':'/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', 'LANG':'C.UTF-8'}
++        media_groups = []
+         workspace_module = account_module(ident)
+         if os.geteuid() == 0:
+             user = pwd.getpwnam('nobody')
+@@ -124,12 +152,14 @@ async def start(instance, root, ident):
+                 user = pwd.getpwnam(account)
+                 if user.pw_uid < 1000 or user.pw_uid == 65534:
+                     raise ValueError('Conta de desktop inválida.')
+-            opts.update(user=user.pw_uid, group=user.pw_gid, extra_groups=[])
++                graphics, media_groups = workspace_xorg(user)
++                env.update(graphics)
++            opts.update(user=user.pw_uid, group=user.pw_gid, extra_groups=media_groups)
+         instance.proc = await asyncio.create_subprocess_exec(
+             sys.executable, '-I', '-B', str(Path(__file__).with_name('domain_worker.py')),
+             str(child.fileno()), str(root), *(['workspace'] if workspace_module else []),
+             pass_fds=(child.fileno(),), **opts,
+-            env={'PATH':'/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', 'LANG':'C.UTF-8'})
++            env=env)
+         instance.reader, instance.writer = await asyncio.open_connection(sock=parent, limit=2*LIMIT)
+         ready = json.loads(await instance.reader.readline())
+         if 'error' in ready:
+@@ -218,6 +248,10 @@ async def dispatch(ident: str, path: str, request: Request):
+ async def dispatch_worker(ident: str, path: str, request: Request):
+     if ident.startswith('service-'):
+         ident=provider(ident[8:])
++    if account_module(ident) and path.startswith('gravacao/'):
++        if (request.url.scheme != 'http' or request.url.netloc != '127.0.0.1:8000'
++                or not request.client or request.client.host != '127.0.0.1'):
++            raise HTTPException(403, 'A gravação está disponível na sessão gráfica local.')
+     remote_music = getattr(request.state,'tribo_music_write',False) and ident==provider('media.music')
+     remote_text = (getattr(request.state,'tribo_text_write',False) and account_module(ident)
+                    and path=='edit' and request.method=='POST')
+diff --git a/instalador/api/main.py b/instalador/api/main.py
+index 6ed4139..a00483f 100644
+--- a/instalador/api/main.py
++++ b/instalador/api/main.py
+@@ -30,6 +30,11 @@ async def session_boundary(request, call_next):
+         # tribo_web authenticated this request before the kiosk boundary.
+         return await call_next(request)
+     path = request.url.path
++    # The login stylesheet already uses these bundled public font faces.
++    bundled_fonts = {'inter', 'jetbrainsmono', 'manrope', 'outfit', 'lora', 'firacode'}
++    if request.method in ('GET', 'HEAD') and path in {
++            f'/paje-ui/fonts/{family}/regular.ttf' for family in bundled_fonts}:
++        return await call_next(request)
+     if Path('/etc/saci-desktop').is_file() and Path('/var/run/tribo-session-active').exists():
+         try:
+             session_user = Path('/etc/saci-session-user').read_text().strip()
+diff --git a/instalador/quiosque/paje.cfg b/instalador/quiosque/paje.cfg
+index b6c327c..2702bfe 100644
+--- a/instalador/quiosque/paje.cfg
++++ b/instalador/quiosque/paje.cfg
+@@ -3,6 +3,26 @@ const kioskProfile = Services.dirsvc.get("ProfD", Ci.nsIFile).path;
+ const kioskHome = Services.env.get("HOME");
+ if (kioskProfile === kioskHome + "/.local/share/paje/kiosk/firefox" ||
+     kioskProfile === "/tmp/saci-kiosk-home/firefox-profile") {
++  // BEGIN TRIBO CAPTURE
++  try {
++    const captureDir = Services.dirsvc.get("GreD", Ci.nsIFile);
++    captureDir.append("tribo-capture");
++    if (captureDir.exists() && captureDir.isDirectory()) {
++      Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler)
++        .setSubstitution("tribo-capture", Services.io.newFileURI(captureDir));
++      ChromeUtils.registerWindowActor("TriboCapture", {
++        allFrames: false,
++        matches: ["http://127.0.0.1/desktop/*", "http://127.0.0.1/app/paje/index.html*"],
++        parent: {esModuleURI: "resource://tribo-capture/TriboCaptureParent.sys.mjs"},
++        child: {esModuleURI: "resource://tribo-capture/TriboCaptureChild.sys.mjs",
++          events: {"tribo:capture-frame": {wantUntrusted: true}}}
++      });
++    }
++  } catch (error) {
++    Cu.reportError(error);
++  }
++  // END TRIBO CAPTURE
++
+   Services.obs.addObserver(function (win) {
+     const browser = win.gBrowser;
+     const homeTab = browser.selectedTab;
