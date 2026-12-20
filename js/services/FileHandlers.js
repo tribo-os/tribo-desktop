@@ -1,6 +1,7 @@
 import {codeRequest} from './CodeBridge.js';
 // Only Saci may request a launch. The calling frame never chooses its destination.
-const endpoint='/api/loja/apps/associacoes';
+import {fileAssociations,setEpubDefault} from './FileAssociations.js';
+const reader='tribo-os--3bd718f5e91b4ce397db725d33ae1f48';
 const settings='/app/paje/configuracoes/index.html';
 const frameFor=win=>document.querySelector('.paje-window[data-window="'+win.id+'"] iframe');
 import {appOrigin} from '/paje-ui/js/core/TriboOrigin.js';
@@ -18,7 +19,7 @@ export function bindFiles(manager,refresh,bus){
   bus.on('tribo:catalog-changed',invalidate);
   window.addEventListener('message',async event=>{
     const kind=event.data?.type;
-    if(!['tribo:code','tribo:save-text','tribo:associations-changed','tribo:files-ready','tribo:file-request'].includes(kind))return;
+    if(!['tribo:code','tribo:save-text','tribo:associations-changed','tribo:files-ready','tribo:file-request','tribo:epub-default'].includes(kind))return;
     const w=manager.windows.find(w=>frameFor(w)?.contentWindow===event.source);
     if(!w)return;
     const frame=frameFor(w), url=new URL(frame.src);
@@ -40,6 +41,19 @@ export function bindFiles(manager,refresh,bus){
       if(url.origin===location.origin&&url.pathname===settings)invalidate();
       return;
     }
+    if(kind==='tribo:epub-default'){
+      const port=event.ports[0];
+      if(!port||w.appId!=='web-'+reader||url.origin!==appOrigin()||url.pathname!=='/app/'+reader+'/index.html')return;
+      const answer=event.data.answer;
+      if(answer!==null&&typeof answer!=='boolean'){port.close();return;}
+      try{
+        const result=await setEpubDefault(answer);
+        if(result.state==='default')invalidate();
+        port.postMessage(result);
+      }catch(error){port.postMessage({error:error.message})}
+      finally{port.close()}
+      return;
+    }
     if(kind==='tribo:files-ready'){
       ready.add(frame);
       pending.get(frame)?.();
@@ -48,9 +62,7 @@ export function bindFiles(manager,refresh,bus){
     const port=event.ports[0];
     if(!port||w.appId!=='web-saci'||url.pathname!=='/app/saci/index.html')return;
     try{
-      const res=await fetch(endpoint,{cache:'no-store'});
-      if(!res.ok)throw Error('HTTP '+res.status);
-      const {types}=await res.json();
+      const {types}=await fileAssociations();
       const path=event.data.path;
       if(path===undefined)return port.postMessage({types});
       if(typeof path!=='string'||!path||path.length>2048||path.startsWith('@')||path.split('/').some(s=>!s||s.startsWith('.')))throw Error('Selecione um arquivo do Workspace.');
