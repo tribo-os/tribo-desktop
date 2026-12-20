@@ -5,7 +5,7 @@ import {desktopState} from './DesktopState.js';
 import {screenRect} from './NativeApps.js';
 import {PajeToast} from '../../../../paje-ui/js/components/PajeToast.js';
 
-const bridgeVersion = 3;
+const bridgeVersion = 4;
 const recorderId = 'web-tribo-os--aefa4894b34250338d615ea0cf9807d5';
 const endpoint = '/api/apps/service-workspace.files/gravacao/';
 const local = location.protocol === 'http:' && location.hostname === '127.0.0.1';
@@ -118,8 +118,7 @@ export async function openRecorder() {
 }
 
 function choices() {
-  return windows.windows.filter(win => win.appId !== recorderId &&
-    !win.openingGraphic && win.space === windows.space);
+  return windows.windows.filter(win => win.appId !== recorderId && !win.openingGraphic && !win.error);
 }
 
 function mounted(win) {
@@ -129,6 +128,46 @@ function mounted(win) {
 function sourceKey(win) {
   const siblings = choices().filter(item => item.appId === win.appId && item.title === win.title);
   return JSON.stringify([win.appId, (win.title || '').slice(0, 85), siblings.indexOf(win)]);
+}
+
+function sources() {
+  return choices().sort((a, b) =>
+    Number(b.space === windows.space) - Number(a.space === windows.space) || b.z - a.z
+  ).map(win => ({
+    value: sourceKey(win),
+    label: win.title + (win.space !== windows.space ? ' · Área ' + (win.space + 1) : win.minimized ? ' · Minimizada' : ''),
+    native: win.kind === 'native' || win.appId.startsWith('externo-')
+  }));
+}
+
+function chooseCrop() {
+  const items = sources();
+  if (!items.length) throw Error('Abra o Terminal, a Loja ou outro aplicativo para selecionar a janela do recorte.');
+  return new Promise(resolve => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'tribo-window-capture';
+    dialog.setAttribute('aria-label', 'Selecionar janela para recortar');
+    const title = document.createElement('p');
+    title.textContent = 'Escolha a janela do Tribo que define o recorte.';
+    const list = document.createElement('div');
+    list.className = 'tribo-crop-list';
+    let selected;
+    for (const source of items) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = source.label;
+      button.onclick = () => { selected = source; dialog.close(); };
+      list.append(button);
+    }
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.textContent = 'Cancelar';
+    cancel.onclick = () => dialog.close();
+    dialog.append(title, list, cancel);
+    dialog.addEventListener('close', () => { dialog.remove(); resolve(selected ?? null); }, {once: true});
+    document.body.append(dialog);
+    dialog.showModal();
+  });
 }
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 240));
@@ -209,7 +248,7 @@ async function config() {
   }
   cameras.push(...info.camera.map(value => ({value, label: 'Câmera do sistema ' + value.replace('video', '')})));
   return {...info, cameraInputs: cameras, frameCapture: await hasFrameCapture(),
-    bridgeVersion, batchPreview: info.recorderApi >= 2};
+    bridgeVersion, cropPicker: true, batchPreview: info.recorderApi >= 2};
 }
 
 function endFeed(id) {
@@ -369,12 +408,15 @@ function feedFailed(id, feed, error) {
   PajeToast.show({type: 'error', title: 'Fonte de gravação', message: error.message});
 }
 
-function resolveLayer(layer, {preview = false} = {}) {
+function resolveLayer(layer) {
   const viewport = viewportBox();
   const target = layer.kind === 'crop' ? choices().find(win => sourceKey(win) === layer.source) : null;
   const frame = target && mounted(target);
   if (layer.kind === 'crop' && !frame) throw Error('Abra a janela do recorte.');
-  if (preview && target?.minimized) throw Error('Restaure a janela para ver o recorte.');
+  if (target && target.space !== windows.space) {
+    throw Error('Traga a janela para a área de trabalho atual para capturar este recorte.');
+  }
+  if (target?.minimized) throw Error('Restaure a janela para capturar o recorte.');
   const box = layer.kind === 'desktop' ? viewport : layer.kind === 'region' ? layer.region : frame && screenRect(frame);
   if (!box) throw Error('Selecione a região da fonte.');
   const x = Math.max(viewport.x, box.x, 0), y = Math.max(viewport.y, box.y, 0);
@@ -395,7 +437,7 @@ async function previewLayers(layers) {
   for (const layer of layers) {
     if (['desktop', 'region', 'crop'].includes(layer.kind)) {
       try {
-        screen.push({id: layer.id, ...resolveLayer(layer, {preview: true})});
+        screen.push({id: layer.id, ...resolveLayer(layer)});
       } catch (error) {
         errors[layer.id] = error.message;
       }
@@ -481,7 +523,8 @@ window.addEventListener('message', async event => {
   try {
     if (!local) throw Error('A gravação está disponível no desktop local.');
     const {action, value} = message;
-    if (action === 'sources') reply.result = choices().map(win => ({value: sourceKey(win), label: win.title, native: win.kind === 'native' || win.appId.startsWith('externo-')}));
+    if (action === 'sources') reply.result = sources();
+    else if (action === 'chooseCrop') reply.result = await chooseCrop();
     else if (action === 'selectRegion') reply.result = await selectRegion(recorder);
     else if (action === 'start') reply.result = await compose(recorder, value);
     else if (action === 'previewLayers') reply.result = await previewLayers(value);

@@ -1,4 +1,4 @@
-import {openRecorder} from '../services/ScreenRecorder.js?v=3';
+import {openRecorder} from '../services/ScreenRecorder.js?v=4';
 import {showHistory} from './ClipboardHistory.js';
 import './TriboAudio.js';
 import { globalEventBus } from '../../../../paje-ui/js/core/EventBus.js';

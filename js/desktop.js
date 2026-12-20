@@ -1,4 +1,4 @@
-import {openRecorder} from './services/ScreenRecorder.js?v=3';
+import {openRecorder} from './services/ScreenRecorder.js?v=4';
 import {startDockIntro} from './services/DockIntro.js';
 import {bindArrows} from './services/WindowKeys.js';
 import {art} from './services/AppArt.js';

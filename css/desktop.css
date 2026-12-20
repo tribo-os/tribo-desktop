@@ -169,3 +169,16 @@ dialog.beethoven-recorder {
   color: var(--paje-color-text);
 }
 .tribo-window-capture button { margin-right: .5rem; }
+
+.tribo-crop-list {
+  display: grid;
+  gap: .4rem;
+  margin: 0 0 .8rem;
+  max-height: 45vh;
+  overflow: auto;
+}
+
+.tribo-crop-list button {
+  text-align: left;
+  white-space: normal;
+}
