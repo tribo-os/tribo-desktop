@@ -5,6 +5,7 @@ import {desktopState} from './DesktopState.js';
 import {screenRect} from './NativeApps.js';
 import {PajeToast} from '../../../../paje-ui/js/components/PajeToast.js';
 
+const bridgeVersion = 3;
 const recorderId = 'web-tribo-os--aefa4894b34250338d615ea0cf9807d5';
 const endpoint = '/api/apps/service-workspace.files/gravacao/';
 const local = location.protocol === 'http:' && location.hostname === '127.0.0.1';
@@ -14,6 +15,8 @@ let finishing = false;
 const liveFeeds = new Map();
 let regionMark;
 let frameCapability;
+let hasBatchPreview = true;
+let fallbackCursor = 0;
 let frameQueue = Promise.resolve();
 const frameRequests = new Map();
 
@@ -71,7 +74,9 @@ async function api(action, data) {
   const result = await response.json();
   if (!response.ok) {
     const detail = Array.isArray(result.detail) ? result.detail[0]?.msg : result.detail;
-    throw Error(typeof detail === 'string' ? detail : 'Não foi possível acessar o gravador.');
+    throw Object.assign(Error(typeof detail === 'string' ? detail : 'Não foi possível acessar o gravador.'), {
+      status: response.status
+    });
   }
   if (result.state) {
     recording = ['recording', 'finishing'].includes(result.state);
@@ -203,7 +208,8 @@ async function config() {
     cameras.push({value: 'browser', label: label ? label + ' · câmera do painel' : 'Câmera do painel'});
   }
   cameras.push(...info.camera.map(value => ({value, label: 'Câmera do sistema ' + value.replace('video', '')})));
-  return {...info, cameraInputs: cameras, frameCapture: await hasFrameCapture()};
+  return {...info, cameraInputs: cameras, frameCapture: await hasFrameCapture(),
+    bridgeVersion, batchPreview: info.recorderApi >= 2};
 }
 
 function endFeed(id) {
@@ -397,11 +403,21 @@ async function previewLayers(layers) {
       others.push(layer);
     }
   }
-  if (screen.length) {
+  if (screen.length && hasBatchPreview) {
     try {
       Object.assign(frames, (await api('previews', {sources: screen})).frames);
     } catch (error) {
-      for (const layer of screen) errors[layer.id] = error.message;
+      if ([404, 405].includes(error.status)) hasBatchPreview = false;
+      else for (const layer of screen) errors[layer.id] = error.message;
+    }
+  }
+  if (screen.length && !hasBatchPreview) {
+    const layer = screen[fallbackCursor++ % screen.length];
+    try {
+      const {jpeg} = await api('preview', layer);
+      frames[layer.id] = jpeg;
+    } catch (error) {
+      errors[layer.id] = error.message;
     }
   }
   for (const layer of others) {
@@ -469,6 +485,11 @@ window.addEventListener('message', async event => {
     else if (action === 'selectRegion') reply.result = await selectRegion(recorder);
     else if (action === 'start') reply.result = await compose(recorder, value);
     else if (action === 'previewLayers') reply.result = await previewLayers(value);
+    else if (action === 'previewLayer') {
+      const result = await previewLayers([value]);
+      if (result.errors[value.id]) throw Error(result.errors[value.id]);
+      reply.result = result.frames[value.id] ? {jpeg: result.frames[value.id]} : null;
+    }
     else if (action === 'markRegion') { markRegion(value); reply.result = null; }
     else if (action === 'connectWindow') reply.result = await connectWindow(value);
     else if (action === 'connectCamera') reply.result = await prepareCamera(value);
@@ -477,9 +498,11 @@ window.addEventListener('message', async event => {
     else if (action === 'config') reply.result = await config();
     else if (action === 'stop') { stopFeeds(); reply.result = await api('stop'); }
     else if (['status', 'save', 'remove'].includes(action)) reply.result = await api(action, value);
-    else throw Error('Ação inválida.');
+    else throw Object.assign(Error('Esta ação precisa de uma versão compatível do Gravador e do Tribo Desktop.'),
+      {code: 'unsupported-recorder-action'});
   } catch (error) {
     reply.error = error.message;
+    if (error.code) reply.code = error.code;
   }
   event.source.postMessage(reply, event.origin);
 });
