@@ -1,4 +1,6 @@
 import { desktopState } from '../services/DesktopState.js';
+import { applyDockAppearance, DEFAULT_DOCK_CUSTOM, dockGradient } from '../services/DockAppearance.js';
+import { animateDockIntro, canAnimateDock, readDockIntro, writeDockIntro } from '../services/DockIntro.js';
 import { appById, nativeById, APPS, NATIVE } from '../services/AppRegistry.js';
 import { globalEventBus } from '../../../../paje-ui/js/core/EventBus.js';
 
@@ -21,26 +23,6 @@ const COLOR_SWATCHES = [
   '#3b82f6', '#0ea5e9', '#06b6d4', '#14b8a6', '#22c55e', '#f8fafc'
 ];
 
-function buildGradientCss(dc) {
-  const h2r = (hex, a) => {
-    const m = String(hex || '#1e2433').replace('#', '');
-    const n = parseInt(m.length === 3 ? m.split('').map(x => x + x).join('') : m, 16) || 0;
-    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
-  };
-  const alpha = Math.max(0.15, Math.min(1, Number(dc.opacity ?? 0.78)));
-  const ta = dc.bgImage ? Math.min(0.45, alpha * 0.45) : alpha;
-  const stops = dc.c3
-    ? `${h2r(dc.c1, ta)}, ${h2r(dc.c3, ta)}, ${h2r(dc.c2, ta)}`
-    : `${h2r(dc.c1, ta)}, ${h2r(dc.c2, ta)}`;
-  const ang = Number(dc.angle ?? 135);
-  const grad = dc.gradType === 'radial'
-    ? `radial-gradient(circle at center, ${stops})`
-    : dc.gradType === 'conic'
-      ? `conic-gradient(from ${ang}deg at 50% 50%, ${stops}, ${h2r(dc.c1, ta)})`
-      : `linear-gradient(${ang}deg, ${stops})`;
-  return dc.bgImage ? `${grad}, url('${dc.bgImage}') center/cover no-repeat` : grad;
-}
-
 class PajeDockSettings extends HTMLElement {
   connectedCallback() {
     if (this.firstElementChild) {
@@ -52,6 +34,19 @@ class PajeDockSettings extends HTMLElement {
     this.innerHTML = `<section class="dock-settings-card" aria-label="Personalizar Dock">
       <div class="dock-settings-body">
         <fieldset><legend>Formato</legend><div class="dock-settings-format"><button type="button" data-format="true">Compacto</button><button type="button" data-format="false">Painel expandido</button></div></fieldset>
+        <fieldset data-dock-preview>
+          <legend>Prévia do Dock</legend>
+          <div class="dock-live-preview" data-dock-preview-scene>
+            <div class="paje-panel" data-dock-preview-panel aria-hidden="true" inert>
+              <span class="paje-start"><img class="paje-start-mark" src="/tribo-mark.svg" alt=""></span>
+              <div class="paje-tasks" data-dock-preview-icons></div>
+            </div>
+          </div>
+          <div class="dock-preview-actions">
+            <button type="button" data-dock-copy>Editar uma cópia</button>
+            <button type="button" data-dock-play>Ver animação</button>
+          </div>
+        </fieldset>
         <fieldset data-styles>
           <legend>Estilo do Dock</legend>
           <div class="dock-style-grid" data-style-grid></div>
@@ -106,6 +101,8 @@ class PajeDockSettings extends HTMLElement {
         <fieldset><legend>Posição</legend><div class="dock-settings-segment">${POSITIONS.map(([id, label]) => `<button type="button" data-position="${id}">${label}</button>`).join('')}</div></fieldset>
         <fieldset data-align-group><legend>Alinhamento</legend><div class="dock-settings-segment">${ALIGNS.map(([id, label]) => `<button type="button" data-align="${id}">${label}</button>`).join('')}</div></fieldset>
         <fieldset><legend>Tamanho e animações</legend>
+          <label class="dock-settings-toggle">Serpente prateada ao abrir o desktop<input type="checkbox" role="switch" data-dock-intro disabled></label>
+          <small class="dock-settings-note" data-dock-intro-status role="status" hidden></small>
           <label class="dock-settings-slider"><span>Escala dos ícones <output data-scale-value></output></span><input type="range" min="32" max="72" step="4" data-scale></label>
           <div style="display:grid;gap:6px;margin:8px 0;">
             <span style="font-size:12px;font-weight:600;">Animação ao passar o mouse</span>
@@ -146,6 +143,14 @@ class PajeDockSettings extends HTMLElement {
           <small class="dock-settings-note">Clique na lista para buscar qualquer aplicativo com ícones e fixar no Dock.</small>
         </fieldset>
       </div><footer><button type="button" data-reset>Restaurar padrão</button></footer></section>`;
+
+    const preview = this.querySelector('[data-dock-preview-scene]');
+    this.querySelector('[data-dock-play]').onclick = () => {
+      this.stopPreview?.();
+      this.stopPreview = animateDockIntro(this.querySelector('[data-dock-preview-panel]'), preview);
+    };
+    this.querySelector('[data-dock-copy]').onclick = () => this.editCopy();
+    this.bindIntroPreference();
 
     // Monta seletores de cor inline (nunca abre janela GTK em tela cheia!)
     this.mountInlineColorPicker('c1', 'Cor 1', false);
@@ -214,6 +219,7 @@ class PajeDockSettings extends HTMLElement {
           list.push({ name: name || `Meu Dock ${list.length + 1}`, config: cur });
           this.activePresetIdx = list.length - 1;
         }
+        desktopState.set('dockCompact', true);
         desktopState.set('dockStyle', 'custom');
         desktopState.set('dockPresets', list);
         if (presetNameInput) presetNameInput.value = '';
@@ -243,7 +249,7 @@ class PajeDockSettings extends HTMLElement {
       this.activePresetIdx = -1;
       for (const [key, val] of Object.entries({
         dockCompact: true, dockStyle: 'glass',
-        dockCustom: { gradType: 'linear', c1: '#1e2433', c2: '#2a3347', c3: '', angle: 135, opacity: 0.78, blur: 18, radius: 18, tilt: 0, thickness: 6, bgImage: '' },
+        dockCustom: { ...DEFAULT_DOCK_CUSTOM },
         dockPosition: 'bottom', dockAlign: 'center', dockScale: 48, dockAutohide: false, dockMagnify: true, dockPinned: [...DEFAULT_PINS]
       })) desktopState.set(key, val);
     };
@@ -254,24 +260,92 @@ class PajeDockSettings extends HTMLElement {
   }
 
   getCustom() {
-    return {
-      gradType: 'linear', c1: '#1e2433', c2: '#2a3347', c3: '', angle: 135,
-      opacity: 0.78, blur: 18, radius: 18, tilt: 0, thickness: 6, bgImage: '',
-      ...(desktopState.get('dockCustom') || {})
-    };
+    return { ...DEFAULT_DOCK_CUSTOM, ...desktopState.get('dockCustom') };
   }
 
   updateCustom(patch) {
-    const next = { ...this.getCustom(), ...patch };
+    desktopState.set('dockCompact', true);
     desktopState.set('dockStyle', 'custom');
-    desktopState.set('dockCustom', next);
-    if (this.activePresetIdx >= 0) {
-      const list = Array.isArray(desktopState.get('dockPresets')) ? [...desktopState.get('dockPresets')] : [];
-      if (list[this.activePresetIdx]) {
-        list[this.activePresetIdx] = { ...list[this.activePresetIdx], config: next };
-        desktopState.set('dockPresets', list);
-      }
+    desktopState.set('dockCustom', { ...this.getCustom(), ...patch });
+  }
+
+  editCopy() {
+    const current = desktopState.get('dockStyle');
+    this.activePresetIdx = -1;
+    this.querySelector('[data-dc-preset-name]').value = '';
+    if (current !== 'custom') {
+      const theme = this.ownerDocument.defaultView.getComputedStyle(this.ownerDocument.documentElement);
+      const color = (token, fallback) => {
+        const value = theme.getPropertyValue(token).trim();
+        return /^#[a-f0-9]{6}$/i.test(value) ? value : fallback;
+      };
+      this.updateCustom({
+        ...DEFAULT_DOCK_CUSTOM,
+        c1: color('--paje-color-surface-elevated', '#363636'),
+        c2: color('--paje-color-bg', '#121212'),
+        tilt: current === 'shelf' ? 26 : 0,
+        thickness: current === 'shelf' ? 5 : 6
+      });
     }
+    this.sync();
+    this.querySelector('[data-dc-preset-name]').focus();
+  }
+
+  async bindIntroPreference() {
+    const field = this.querySelector('[data-dock-intro]');
+    const status = this.querySelector('[data-dock-intro-status]');
+    try {
+      field.checked = await readDockIntro();
+      field.disabled = false;
+      field.onchange = async () => {
+        field.disabled = true;
+        try {
+          await writeDockIntro(field.checked);
+          status.hidden = true;
+        } catch {
+          field.checked = !field.checked;
+          status.textContent = 'Não foi possível salvar a animação.';
+          status.hidden = false;
+        } finally {
+          field.disabled = false;
+        }
+      };
+    } catch {
+      status.textContent = 'Atualize o Saci pela Loja para salvar a animação de entrada.';
+      status.hidden = false;
+    }
+  }
+
+  syncPreview() {
+    this.stopPreview?.();
+    this.stopPreview = null;
+    const scene = this.querySelector('[data-dock-preview-scene]');
+    const icons = this.querySelector('[data-dock-preview-icons]');
+    if (!scene || !icons) return;
+    applyDockAppearance(scene, desktopState, Math.round(desktopState.get('dockScale') * .55));
+    const pinned = desktopState.get('dockPinned').slice(0, 6);
+    icons.replaceChildren(...pinned.map(id => {
+      const image = appById(id)?.logo || nativeById(id)?.logo ||
+        (ICONS[id] && '/app/paje/icons/system/apps/' + ICONS[id]);
+      const item = this.ownerDocument.createElement('span');
+      item.className = 'dock-item';
+      const art = this.ownerDocument.createElement('span');
+      art.className = 'dock-art';
+      if (image) {
+        for (const reflection of [false, true]) {
+          const img = this.ownerDocument.createElement('img');
+          img.alt = '';
+          img.src = image;
+          if (reflection) img.className = 'dock-reflection';
+          art.append(img);
+        }
+      } else {
+        art.textContent = (NAMES[id] || id).slice(0,1).toUpperCase();
+      }
+      item.append(art);
+      return item;
+    }));
+    this.querySelector('[data-dock-play]').disabled = !canAnimateDock();
   }
 
   mountInlineColorPicker(key, label, optional) {
@@ -332,7 +406,7 @@ class PajeDockSettings extends HTMLElement {
       setOpen(willOpen);
       if (willOpen) hexIn.value = this.getCustom()[key] || '#3b82f6';
     };
-    document.addEventListener('pointerdown', (e) => { if (!host.contains(e.target)) setOpen(false); });
+    this.addEventListener('pointerdown', (e) => { if (!host.contains(e.target)) setOpen(false); });
   }
 
   renderStyleGrid() {
@@ -346,11 +420,12 @@ class PajeDockSettings extends HTMLElement {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.style = id;
-      const pressed = currentStyle === id && (id !== 'custom' || this.activePresetIdx === -1);
+      const pressed = desktopState.get('dockCompact') && currentStyle === id && (id !== 'custom' || this.activePresetIdx === -1);
       btn.setAttribute('aria-pressed', String(pressed));
       btn.innerHTML = `<span class="dock-style-preview style-${id}"><i></i><i></i><i></i><i></i></span><small>${label}</small>`;
       btn.onclick = () => {
         this.activePresetIdx = -1;
+        desktopState.set('dockCompact', true);
         desktopState.set('dockStyle', id);
         this.renderStyleGrid();
       };
@@ -362,15 +437,19 @@ class PajeDockSettings extends HTMLElement {
       wrap.style.cssText = 'position:relative;display:grid;';
       const btn = document.createElement('button');
       btn.type = 'button';
-      const pressed = currentStyle === 'custom' && this.activePresetIdx === idx;
+      const pressed = desktopState.get('dockCompact') && currentStyle === 'custom' && this.activePresetIdx === idx;
       btn.setAttribute('aria-pressed', String(pressed));
-      const bg = buildGradientCss(pr.config || {});
-      btn.innerHTML = `<span class="dock-style-preview" style="background:${bg};border-radius:${Math.min(10, Number(pr.config?.radius ?? 10))}px;"><i></i><i></i><i></i><i></i></span><small></small>`;
+      const bg = dockGradient(pr.config || {});
+      btn.innerHTML = '<span class="dock-style-preview"><i></i><i></i><i></i><i></i></span><small></small>';
+      const preview = btn.firstElementChild;
+      preview.style.background = bg;
+      preview.style.borderRadius = Math.min(10, Number(pr.config?.radius ?? 10)) + 'px';
       btn.querySelector('small').textContent = pr.name;
       btn.onclick = () => {
         this.activePresetIdx = idx;
         const nameIn = this.querySelector('[data-dc-preset-name]');
         if (nameIn) nameIn.value = pr.name;
+        desktopState.set('dockCompact', true);
         desktopState.set('dockStyle', 'custom');
         desktopState.set('dockCustom', { ...pr.config });
         this.renderStyleGrid();
@@ -399,7 +478,6 @@ class PajeDockSettings extends HTMLElement {
         el.disabled = !compact && attr === 'align';
       }
     }
-    this.querySelector('[data-styles]').hidden = !compact;
     this.querySelector('[data-align-group]').hidden = !compact;
     const size = desktopState.get('dockScale');
     this.querySelector('[data-scale]').value = size;
@@ -425,7 +503,7 @@ class PajeDockSettings extends HTMLElement {
       btn.style.borderColor = active ? 'var(--paje-color-primary, #3b82f6)' : 'var(--paje-color-border, rgba(255,255,255,.16))';
       btn.style.boxShadow = active ? '0 0 0 1px var(--paje-color-primary, #3b82f6)' : 'none';
       const thumb = btn.querySelector(`[data-grad-thumb="${t}"]`);
-      if (thumb) thumb.style.background = buildGradientCss({ ...dc, gradType: t, opacity: 1 });
+      if (thumb) thumb.style.background = dockGradient({ ...dc, gradType: t, opacity: 1 });
     }
     const angleRow = this.querySelector('[data-angle-row]');
     if (angleRow) {
@@ -464,9 +542,11 @@ class PajeDockSettings extends HTMLElement {
     if (animScaleRow) animScaleRow.style.opacity = curAnim === 'none' ? '0.45' : '1';
 
     this.renderStyleGrid();
+    this.syncPreview();
   }
 
   async drawPins() {
+    this.syncPreview();
     const host = this.querySelector('[data-pins]');
     const sel = this.querySelector('[data-add-pin-select]');
     if (!host) return;

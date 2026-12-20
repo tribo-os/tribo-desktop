@@ -547,18 +547,18 @@ paje-launcher.is-open {
 :is([data-dock-style="shelf"], .style-shelf) {
   --shelf-angle: 180deg;
   --shelf-highlight: color-mix(in srgb, var(--paje-color-surface-elevated) 83%, var(--paje-color-text));
-  --shelf-plane: color-mix(in srgb, var(--paje-color-surface-elevated) 88%, transparent);
-  --shelf-edge: color-mix(in srgb, var(--paje-color-border) 65%, var(--paje-color-text));
+  --shelf-plane: color-mix(in srgb, var(--paje-color-surface) 76%, transparent);
+  --shelf-edge: color-mix(in srgb, var(--paje-color-border) 75%, var(--paje-color-text));
   --shelf-surface: linear-gradient(var(--shelf-angle), var(--shelf-edge) 0 1px,
-    var(--shelf-plane) 1px 19%, var(--shelf-highlight) 62%, var(--shelf-plane) 100%);
+    var(--shelf-plane) 1px 18%, var(--shelf-highlight) 100%);
   --shelf-front: linear-gradient(var(--shelf-angle), var(--shelf-edge) 0 1px,
-    var(--paje-color-surface-elevated) 1px, var(--paje-color-bg) 100%);
+    var(--paje-color-surface-elevated) 1px, var(--paje-color-border) 100%);
 }
 [data-dock-compact="true"][data-dock-style="shelf"]{
   --dock-depth:calc(var(--dock-size) + 26px);
   --shelf-depth:calc(var(--dock-size) * .54);
   --shelf-bevel:calc(var(--dock-size) * .30);
-  --shelf-thickness:clamp(4px, calc(var(--dock-size) * .12), 7px);
+  --shelf-thickness:clamp(3px, calc(var(--dock-size) * .09), 6px);
 }
 [data-dock-compact="true"][data-dock-style="shelf"] .paje-panel{
   background:transparent;border:0;box-shadow:none;backdrop-filter:none;overflow:visible;
@@ -619,7 +619,7 @@ paje-launcher.is-open {
 [data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="bottom"]{
   --dock-depth:calc(var(--dock-size) * 1.2 + 30px);
   --shelf-depth:calc(var(--dock-size) * .65);
-  --shelf-bevel:calc(var(--dock-size) * .43);
+  --shelf-bevel:clamp(13px,calc(var(--dock-size) * .70),35px);
 }
 [data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="bottom"] .paje-panel{padding:0 24px 20px;gap:9px}
 [data-dock-compact="true"][data-dock-style="shelf"][data-dock-position="bottom"] .paje-panel :is(.dock-item,.paje-dock-shortcut,.paje-start){width:calc(var(--dock-size)*1.15);min-width:calc(var(--dock-size)*1.15);height:calc(var(--dock-size)*1.2)}
@@ -825,3 +825,6 @@ paje-launcher.is-open {
   transform: perspective(260px) translateY(-8px) rotateX(12deg) rotateZ(-4deg) scale(var(--dock-anim-scale, 1.32)) !important;
   filter: drop-shadow(0 12px 12px rgba(0, 0, 0, 0.55));
 }
+
+.paje-panel.dock-intro-awaiting { opacity: 0 }
+.dock-intro-canvas { z-index: 601; pointer-events: none }

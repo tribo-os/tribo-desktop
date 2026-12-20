@@ -25,3 +25,36 @@ paje-dock-settings{position:absolute;z-index:1200;top:calc(var(--paje-topbar-hei
 .dock-settings-pin{display:flex;align-items:center;gap:5px;padding:3px 0}.dock-settings-pin img{width:20px;height:20px;object-fit:contain}.dock-settings-pin span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dock-settings-pin button{padding:3px 7px}
 .dock-settings-card footer{border:0;border-top:1px solid var(--desk-line)}.dock-settings-card footer button:last-child{background:var(--paje-color-primary);color:var(--paje-color-text-inverse)}
 [data-dock-position="right"] paje-dock-settings{right:calc(var(--dock-depth) + 16px)}
+
+paje-dock-settings[data-embedded] {
+  position: static;
+  display: block;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  --desk-chrome-solid: var(--paje-color-surface);
+  --desk-chrome: color-mix(in srgb,var(--paje-color-surface) 84%,transparent);
+  --desk-line: var(--paje-color-border);
+  --desk-tint: color-mix(in srgb,var(--paje-color-primary) 10%,transparent);
+  --desk-hover: var(--paje-color-surface-elevated);
+  --desk-hover-strong: var(--paje-color-surface-hover);
+}
+
+.dock-live-preview {
+  position: relative;
+  isolation: isolate;
+  height: 155px;
+  margin-block: 8px;
+  overflow: hidden;
+  border: 1px solid var(--paje-color-border);
+  border-radius: var(--paje-radius-md);
+  background: radial-gradient(ellipse at 50% 80%, var(--paje-color-surface-elevated), var(--paje-color-bg) 75%);
+}
+
+.dock-live-preview .paje-panel { pointer-events: none }
+.dock-live-preview[data-dock-compact="true"][data-dock-style="shelf"] .paje-panel[data-dock-preview-panel] { gap: 4px }
+.dock-live-preview[data-dock-position="left"] .paje-panel,
+.dock-live-preview[data-dock-position="right"] .paje-panel { max-height: calc(100% - 12px) }
+.dock-live-preview:is([data-dock-position="left"],[data-dock-position="right"]) .paje-tasks .dock-item:nth-child(n+4) { display: none }
+.dock-live-preview .paje-start-mark { width: 75%; height: 75%; object-fit: contain }
+.dock-preview-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--paje-space-2) }

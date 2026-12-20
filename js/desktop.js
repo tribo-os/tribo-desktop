@@ -1,3 +1,4 @@
+import {startDockIntro} from './services/DockIntro.js';
 import {bindArrows} from './services/WindowKeys.js';
 import {art} from './services/AppArt.js';
 import {appIcon} from '/loja/icones.js';
@@ -574,6 +575,8 @@ document.addEventListener('DOMContentLoaded', () => {
     store.openOnDevice=()=>openOnDevice('loja',store.name);
   }
   window.pajeDesktop = new PajeDesktop();
+  startDockIntro(document.querySelector('paje-panel .paje-panel'), () => desktopState.get('mode') === 'desktop');
+
   // Signal only after the first desktop frame is actually drawn.
   const ready = () => location.protocol !== 'https:' && requestAnimationFrame(() => requestAnimationFrame(() =>
     fetch('/api/boot/ready',{method:'POST',headers:{'X-Tribo-Boot':'ready'}}).catch(()=>{})));

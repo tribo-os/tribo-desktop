@@ -283,7 +283,16 @@ async function mountWallpaper(host, lang) {
 
 function mount(host, section) {
   if (section === 'dock') {
+    const doc = host.ownerDocument;
+    for (const name of ['panel','dock-settings']) {
+      if (doc.querySelector(`link[href="/app/paje/css/${name}.css"]`)) continue;
+      const sheet = doc.createElement('link');
+      sheet.rel = 'stylesheet';
+      sheet.href = `/app/paje/css/${name}.css`;
+      doc.head.append(sheet);
+    }
     dock ??= document.createElement('paje-dock-settings');
+    dock.dataset.embedded = 'true';
     host.replaceChildren(dock);
     return;
   }
