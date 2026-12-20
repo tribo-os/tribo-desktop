@@ -196,21 +196,6 @@ export class PajePanel extends PajeElement {
     // Drag & Drop + contador de itens na Lixeira do Dock
     const dockTrash = this.querySelector('[data-library=".Trash"]');
     if (dockTrash) {
-      const syncDockTrash = async () => {
-        try {
-          const r = await fetch('/api/apps/saci/pastas?path=.Trash', { credentials: 'include', cache: 'no-store' });
-          if (!r.ok) return;
-          const items = await r.json();
-          const count = Array.isArray(items) ? items.length : 0;
-          const badge = dockTrash.querySelector('#paje-dock-trash-badge');
-          if (badge) {
-            badge.textContent = String(count);
-            badge.hidden = count === 0;
-          }
-          dockTrash.classList.toggle('is-full', count > 0);
-          dockTrash.title = count > 0 ? `Lixeira (${count} ${count === 1 ? 'item' : 'itens'})` : 'Lixeira (vazia)';
-        } catch {}
-      };
       this.listen(dockTrash, 'dragover', (event) => {
         event.preventDefault();
         if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
@@ -240,7 +225,7 @@ export class PajePanel extends PajeElement {
         } else {
           for (const path of paths) {
             try {
-              await fetch('/api/apps/saci/operacoes', {
+              await fetch('/api/apps/service-workspace.files/operacoes', {
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
@@ -251,8 +236,7 @@ export class PajePanel extends PajeElement {
           globalEventBus.emit('paje:trash-changed');
         }
       });
-      globalEventBus.on('paje:trash-changed', syncDockTrash);
-      syncDockTrash();
+      globalEventBus.emit('paje:trash-view-ready');
     }
 
     desktopState.subscribe('launcherOpen', ({ value }) => {

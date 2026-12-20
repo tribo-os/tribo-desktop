@@ -253,12 +253,51 @@ export class PajeDesktop {
     const host = document.querySelector('#paje-desktop-icons');
     if (!host) return;
 
+    globalEventBus.on('paje:trash-changed', () => this.refreshTrashCount());
+    globalEventBus.on('paje:trash-view-ready', () => this.paintTrashCount());
+    window.addEventListener('message', event => {
+      if (event.data?.type === 'paje:drag-start' && Array.isArray(event.data.paths)) {
+        window.__pajeDraggedPaths = event.data.paths;
+      } else if (event.data?.type === 'paje:drag-end') {
+        setTimeout(() => { window.__pajeDraggedPaths = []; }, 250);
+      }
+    });
     this.renderIcons();
     document.querySelector('#paje-surface')?.addEventListener('contextmenu', event => {
       if (event.target.closest('.paje-desk-icon')) return;
       event.preventDefault();
       this.showDesktopContextMenu(event.clientX, event.clientY);
     });
+  }
+
+  async refreshTrashCount() {
+    const revision = this.trashRevision = (this.trashRevision || 0) + 1;
+    try {
+      const response = await fetch('/api/apps/service-workspace.files/pastas?path=.Trash', {
+        credentials: 'include', cache: 'no-store'
+      });
+      if (!response.ok) return;
+      const items = await response.json();
+      if (!Array.isArray(items) || revision !== this.trashRevision) return;
+      this.trashCount = items.length;
+      this.paintTrashCount();
+    } catch {}
+  }
+
+  paintTrashCount() {
+    const count = this.trashCount;
+    if (count === undefined) return;
+    const label = count ? `Lixeira (${count} ${count === 1 ? 'item' : 'itens'})` : 'Lixeira (vazia)';
+    for (const button of document.querySelectorAll('#paje-desktop-trash, .paje-dock-shortcut[data-library=".Trash"]')) {
+      const badge = button.querySelector('.paje-trash-badge');
+      if (badge) {
+        badge.textContent = String(count);
+        badge.hidden = count === 0;
+      }
+      button.classList.toggle('is-full', count > 0);
+      button.title = label;
+      button.setAttribute('aria-label', label);
+    }
   }
 
   renderIcons() {
@@ -277,35 +316,6 @@ export class PajeDesktop {
     const trashBtn = host.querySelector('#paje-desktop-trash');
     if (!trashBtn) return;
 
-    const refreshTrashCount = async () => {
-      try {
-        const res = await fetch('/api/apps/saci/pastas?path=.Trash', { credentials: 'include', cache: 'no-store' });
-        if (!res.ok) return;
-        const items = await res.json();
-        const count = Array.isArray(items) ? items.length : 0;
-        const badge = trashBtn.querySelector('#paje-trash-badge');
-        if (badge) {
-          badge.textContent = String(count);
-          badge.hidden = count === 0;
-        }
-        trashBtn.classList.toggle('is-full', count > 0);
-      } catch {}
-    };
-
-    if (!this._trashBusBound) {
-      this._trashBusBound = true;
-      globalEventBus.on('paje:trash-changed', refreshTrashCount);
-      window.addEventListener('message', (event) => {
-        if (event.data?.type === 'paje:trash-changed') {
-          globalEventBus.emit('paje:trash-changed');
-        } else if (event.data?.type === 'paje:drag-start' && Array.isArray(event.data.paths)) {
-          window.__pajeDraggedPaths = event.data.paths;
-        } else if (event.data?.type === 'paje:drag-end') {
-          setTimeout(() => { window.__pajeDraggedPaths = []; }, 250);
-        }
-      });
-    }
-
     const openTrash = () => {
       const saciApp = APPS.find(a => a.id === 'web-saci' || a.id === 'saci');
       if (saciApp) {
@@ -322,7 +332,7 @@ export class PajeDesktop {
 
     const emptyTrash = async () => {
       try {
-        const res = await fetch('/api/apps/saci/operacoes', {
+        const res = await fetch('/api/apps/service-workspace.files/operacoes', {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
@@ -406,7 +416,7 @@ export class PajeDesktop {
       } else {
         for (const path of paths) {
           try {
-            await fetch('/api/apps/saci/operacoes', {
+            await fetch('/api/apps/service-workspace.files/operacoes', {
               method: 'POST',
               credentials: 'include',
               headers: { 'Content-Type': 'application/json' },
@@ -418,7 +428,8 @@ export class PajeDesktop {
       }
     });
 
-    refreshTrashCount();
+    this.paintTrashCount();
+    this.refreshTrashCount();
   }
 
   showDesktopContextMenu(x, y) {

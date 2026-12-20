@@ -19,11 +19,18 @@ export function bindFiles(manager,refresh,bus){
   bus.on('tribo:catalog-changed',invalidate);
   window.addEventListener('message',async event=>{
     const kind=event.data?.type;
-    if(!['tribo:code','tribo:save-text','tribo:associations-changed','tribo:files-ready','tribo:file-request','tribo:epub-default'].includes(kind))return;
+    if(!['tribo:code','tribo:save-text','tribo:associations-changed','tribo:files-ready','tribo:file-request','tribo:epub-default','paje:trash-changed'].includes(kind))return;
     const w=manager.windows.find(w=>frameFor(w)?.contentWindow===event.source);
     if(!w)return;
     const frame=frameFor(w), url=new URL(frame.src);
     if(url.origin!==event.origin)return;
+    if(kind==='paje:trash-changed'){
+      if(w.appId==='web-saci' && url.origin===appOrigin() &&
+        ['/app/saci/index.html','/live/app/saci/index.html'].includes(url.pathname)){
+        bus.emit('paje:trash-changed');
+      }
+      return;
+    }
     if(kind==='tribo:code')return codeRequest(event,w,url,manager,ready,frameFor);
     if(kind==='tribo:save-text'){
       const port=event.ports[0];
