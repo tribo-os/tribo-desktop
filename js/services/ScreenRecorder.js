@@ -8,11 +8,60 @@ import {PajeToast} from '../../../../paje-ui/js/components/PajeToast.js';
 const recorderId = 'web-tribo-os--aefa4894b34250338d615ea0cf9807d5';
 const endpoint = '/api/apps/service-workspace.files/gravacao/';
 const local = location.protocol === 'http:' && location.hostname === '127.0.0.1';
-const routes = {config: 'config', status: 'estado', preview: 'previa', start: 'iniciar', stop: 'parar', save: 'cena', remove: 'cena/remover', cameraFrame: 'camera'};
+const routes = {config: 'config', status: 'estado', preview: 'previa', previews: 'previas', start: 'iniciar', stop: 'parar', save: 'cena', remove: 'cena/remover', cameraFrame: 'camera'};
 let recording = false;
 let finishing = false;
 const liveFeeds = new Map();
 let regionMark;
+let frameCapability;
+let frameQueue = Promise.resolve();
+const frameRequests = new Map();
+
+window.addEventListener('tribo:frame-captured', event => {
+  let result;
+  try { result = JSON.parse(event.detail); } catch { return; }
+  frameRequests.get(result?.token)?.(result);
+});
+
+function kioskFrameRequest(action, id) {
+  return new Promise((resolve, reject) => {
+    const token = crypto.randomUUID();
+    const timer = setTimeout(() => {
+      frameRequests.delete(token);
+      reject(Error(action === 'available' ? 'O quiosque instalado ainda não tem captura de aplicativos internos.'
+        : 'O quadro do aplicativo não respondeu.'));
+    }, action === 'available' ? 700 : 2500);
+    frameRequests.set(token, result => {
+      clearTimeout(timer);
+      frameRequests.delete(token);
+      if (result.error) reject(Error(result.error));
+      else resolve(result);
+    });
+    window.dispatchEvent(new CustomEvent('tribo:capture-frame', {detail: JSON.stringify({action, id, token})}));
+  });
+}
+
+function hasFrameCapture() {
+  frameCapability ??= kioskFrameRequest('available').then(result => Boolean(result.available), () => false);
+  return frameCapability;
+}
+
+function findTribowindow(layer) {
+  return choices().find(win => win.kind !== 'native' && !win.appId.startsWith('externo-') && sourceKey(win) === layer.source);
+}
+
+function snapshotApp(layer) {
+  const shot = frameQueue.then(async () => {
+    const target = findTribowindow(layer);
+    if (!target || target.minimized) throw Error('Abra ou restaure o aplicativo selecionado.');
+    if (!await hasFrameCapture()) throw Error('A captura de aplicativos internos exige a atualização do Firefox do quiosque.');
+    const {jpeg} = await kioskFrameRequest('frame', target.id);
+    if (!jpeg) throw Error('O aplicativo não retornou uma imagem.');
+    return jpeg;
+  });
+  frameQueue = shot.catch(() => {});
+  return shot;
+}
 
 async function api(action, data) {
   const write = !['config', 'status'].includes(action);
@@ -154,7 +203,7 @@ async function config() {
     cameras.push({value: 'browser', label: label ? label + ' · câmera do painel' : 'Câmera do painel'});
   }
   cameras.push(...info.camera.map(value => ({value, label: 'Câmera do sistema ' + value.replace('video', '')})));
-  return {...info, cameraInputs: cameras};
+  return {...info, cameraInputs: cameras, frameCapture: await hasFrameCapture()};
 }
 
 function endFeed(id) {
@@ -162,9 +211,11 @@ function endFeed(id) {
   if (!feed) return;
   liveFeeds.delete(id);
   clearTimeout(feed.timer);
-  feed.video.srcObject?.getTracks().forEach(track => track.stop());
-  feed.video.srcObject = null;
-  feed.video.remove();
+  feed.video?.srcObject?.getTracks().forEach(track => track.stop());
+  if (feed.video) {
+    feed.video.srcObject = null;
+    feed.video.remove();
+  }
 }
 
 function stopFeeds() {
@@ -293,14 +344,14 @@ function frameOf(feed) {
   return canvas.toDataURL('image/jpeg', .68).split(',', 2)[1];
 }
 
-function sendFeed(id, feed) {
+async function sendFeed(id, feed) {
   if (liveFeeds.get(id) !== feed || !recording) return;
   const started = performance.now();
   try {
-    const jpeg = frameOf(feed);
-    api('cameraFrame', {jpeg, layer: id}).then(() => {
-      if (liveFeeds.get(id) === feed) feed.timer = setTimeout(() => sendFeed(id, feed), Math.max(0, 83 - (performance.now() - started)));
-    }).catch(error => feedFailed(id, feed, error));
+    const jpeg = feed.snapshot ? await feed.snapshot() : frameOf(feed);
+    if (liveFeeds.get(id) !== feed || !recording) return;
+    await api('cameraFrame', {jpeg, layer: id});
+    if (liveFeeds.get(id) === feed) feed.timer = setTimeout(() => sendFeed(id, feed), Math.max(0, 83 - (performance.now() - started)));
   } catch (error) {
     feedFailed(id, feed, error);
   }
@@ -328,12 +379,40 @@ function resolveLayer(layer, {preview = false} = {}) {
 }
 
 async function previewLayer(layer) {
-  if (layer.kind === 'window' || (layer.kind === 'camera' && layer.source === 'browser')) {
-    const feed = liveFeeds.get(layer.id);
-    return feed ? {jpeg: frameOf(feed)} : null;
+  if (layer.kind === 'frame') return {jpeg: await snapshotApp(layer)};
+  const feed = liveFeeds.get(layer.id);
+  return feed?.video ? {jpeg: frameOf(feed)} : null;
+}
+
+async function previewLayers(layers) {
+  const frames = {}, errors = {}, screen = [], others = [];
+  for (const layer of layers) {
+    if (['desktop', 'region', 'crop'].includes(layer.kind)) {
+      try {
+        screen.push({id: layer.id, ...resolveLayer(layer, {preview: true})});
+      } catch (error) {
+        errors[layer.id] = error.message;
+      }
+    } else {
+      others.push(layer);
+    }
   }
-  if (layer.kind === 'camera') return null;
-  return api('preview', resolveLayer(layer, {preview: true}));
+  if (screen.length) {
+    try {
+      Object.assign(frames, (await api('previews', {sources: screen})).frames);
+    } catch (error) {
+      for (const layer of screen) errors[layer.id] = error.message;
+    }
+  }
+  for (const layer of others) {
+    try {
+      const frame = await previewLayer(layer);
+      if (frame) frames[layer.id] = frame.jpeg;
+    } catch (error) {
+      errors[layer.id] = error.message;
+    }
+  }
+  return {frames, errors};
 }
 
 async function compose(recorder, scene) {
@@ -346,6 +425,11 @@ async function compose(recorder, scene) {
         prepared.push(layer.id);
       }
       if (layer.kind === 'window' && !liveFeeds.has(layer.id)) throw Error('Conecte a janela do sistema antes de gravar.');
+      if (layer.kind === 'frame') {
+        await snapshotApp(layer);
+        liveFeeds.set(layer.id, {snapshot: () => snapshotApp(layer)});
+        prepared.push(layer.id);
+      }
     }
     markRegion(null);
     if (!recorder.minimized) windows.toggleMinimize(recorder.id);
@@ -353,12 +437,12 @@ async function compose(recorder, scene) {
     const target = onlyCrop && choices().find(win => sourceKey(win) === onlyCrop.source);
     if (target) windows.focus(target.id);
     await settle();
-    const layers = scene.layers.map(layer => ['camera', 'window'].includes(layer.kind) ? layer
+    const layers = scene.layers.map(layer => ['camera', 'window', 'frame'].includes(layer.kind) ? layer
       : {...layer, region: resolveLayer(layer)});
     const result = await api('start', {...scene, layers});
     for (const layer of layers) {
       const feed = liveFeeds.get(layer.id);
-      if (feed && (layer.kind === 'window' || (layer.kind === 'camera' && layer.source === 'browser'))) {
+      if (feed && (['window', 'frame'].includes(layer.kind) || (layer.kind === 'camera' && layer.source === 'browser'))) {
         feed.sending = true;
         sendFeed(layer.id, feed);
       }
@@ -381,10 +465,10 @@ window.addEventListener('message', async event => {
   try {
     if (!local) throw Error('A gravação está disponível no desktop local.');
     const {action, value} = message;
-    if (action === 'sources') reply.result = choices().map(win => ({value: sourceKey(win), label: win.title}));
+    if (action === 'sources') reply.result = choices().map(win => ({value: sourceKey(win), label: win.title, native: win.kind === 'native' || win.appId.startsWith('externo-')}));
     else if (action === 'selectRegion') reply.result = await selectRegion(recorder);
     else if (action === 'start') reply.result = await compose(recorder, value);
-    else if (action === 'previewLayer') reply.result = await previewLayer(value);
+    else if (action === 'previewLayers') reply.result = await previewLayers(value);
     else if (action === 'markRegion') { markRegion(value); reply.result = null; }
     else if (action === 'connectWindow') reply.result = await connectWindow(value);
     else if (action === 'connectCamera') reply.result = await prepareCamera(value);
