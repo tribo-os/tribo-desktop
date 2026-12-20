@@ -1,3 +1,4 @@
+import {openRecorder} from './services/ScreenRecorder.js';
 import {startDockIntro} from './services/DockIntro.js';
 import {bindArrows} from './services/WindowKeys.js';
 import {art} from './services/AppArt.js';
@@ -531,7 +532,8 @@ export class PajeDesktop {
       }
       if (event.key === 'F12') {
         event.preventDefault();
-        return desktopState.toggleMode();
+        if (!event.repeat) void openRecorder();
+        return;
       }
 
       if (event.altKey && event.key === 'Tab') {

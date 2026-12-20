@@ -1,3 +1,4 @@
+import {openRecorder} from '../services/ScreenRecorder.js';
 import {showHistory} from './ClipboardHistory.js';
 import './TriboAudio.js';
 import { globalEventBus } from '../../../../paje-ui/js/core/EventBus.js';
@@ -25,9 +26,9 @@ class PajeTopbar extends HTMLElement {
             ${[['muse','Muse da Meta','png'], ['claude','Claude','png'], ['chatgpt','ChatGPT','svg'], ['gemini','Gemini','svg']].map(([id,name,format]) =>
               `<button type="button" class="paje-tray-btn" data-assistente="${id}" title="${name} · abrir ou recolher" aria-label="${name} · abrir ou recolher"><img src="/app/paje/icons/assistentes/${id}.${format}" width="18" height="18" alt="" /></button>`).join('')}
           </div>
-          <button type="button" class="paje-tray-btn" id="paje-mode" title="Root (F12)">
-            <paje-symbol name="album" size="15"></paje-symbol>
-            <span>Root</span>
+          <button type="button" class="paje-tray-btn" id="paje-record" title="Gravação (F12)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/></svg>
+            <span>Gravação</span>
           </button>
 
           <div class="paje-tray-meters" id="paje-tray-meters" title="Uso da máquina">
@@ -130,7 +131,13 @@ class PajeTopbar extends HTMLElement {
       };
       requestAnimationFrame(tickTopbarTesseract);
     }
-    this.querySelector('#paje-mode').onclick=()=>desktopState.toggleMode();
+    const recorder=this.querySelector('#paje-record');
+    recorder.onclick=openRecorder;
+    window.addEventListener('tribo:recording-state', ({detail}) => {
+      const active=detail==='recording'||detail==='finishing';
+      recorder.title=active?'Encerrar gravação (F12)':'Gravação (F12)';
+      recorder.classList.toggle('is-recording',active);
+    });
     const settings=this.querySelector('#paje-settings-btn');
     const labelSettings=()=>{
       settings.title=({'en-US':'System Settings','es-ES':'Configuración del sistema'}[getLocale()]||'Configurações do Sistema')+' (Ctrl+,)';

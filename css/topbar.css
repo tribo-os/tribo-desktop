@@ -54,3 +54,5 @@
 .paje-power-popup button:hover,.paje-power-popup button:focus-visible{background:var(--desk-hover-strong)}
 .paje-power-popup button[data-power-cancel]{border-top:1px solid var(--desk-line);color:var(--paje-color-text-muted)}
 .paje-power-popup p{padding:6px;color:var(--paje-color-text-muted);font-size:var(--desk-ui-sm)}
+
+#paje-record.is-recording svg { color: #e14754; }
