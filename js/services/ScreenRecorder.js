@@ -1,3 +1,4 @@
+import {globalEventBus} from '../../../../paje-ui/js/core/EventBus.js';
 import {appById} from './AppRegistry.js';
 import {windows} from './WindowManager.js';
 import {desktopState} from './DesktopState.js';
@@ -10,7 +11,8 @@ const local = location.protocol === 'http:' && location.hostname === '127.0.0.1'
 const routes = {config: 'config', status: 'estado', preview: 'previa', start: 'iniciar', stop: 'parar', save: 'cena', remove: 'cena/remover', cameraFrame: 'camera'};
 let recording = false;
 let finishing = false;
-let cameraFeed = null;
+const liveFeeds = new Map();
+let regionMark;
 
 async function api(action, data) {
   const write = !['config', 'status'].includes(action);
@@ -24,7 +26,9 @@ async function api(action, data) {
   }
   if (result.state) {
     recording = ['recording', 'finishing'].includes(result.state);
-    if (result.state !== 'recording') endCamera();
+    if (!recording) {
+      for (const [id, feed] of liveFeeds) if (feed.sending) endFeed(id);
+    }
     window.dispatchEvent(new CustomEvent('tribo:recording-state', {detail: result.state}));
   }
   return result;
@@ -36,7 +40,7 @@ export async function openRecorder() {
     if (!local) throw Error('A gravação está disponível no desktop local.');
     if (!appById(recorderId)) throw Error('Instale o Gravador do Tribo pela Loja.');
     if (recording) {
-      endCamera();
+      stopFeeds();
       const stopped = await api('stop');
       if (stopped.state === 'finishing') {
         finishing = true;
@@ -153,98 +157,216 @@ async function config() {
   return {...info, cameraInputs: cameras};
 }
 
-function endCamera(feed = cameraFeed) {
+function endFeed(id) {
+  const feed = liveFeeds.get(id);
   if (!feed) return;
-  if (cameraFeed === feed) cameraFeed = null;
+  liveFeeds.delete(id);
+  clearTimeout(feed.timer);
   feed.video.srcObject?.getTracks().forEach(track => track.stop());
   feed.video.srcObject = null;
   feed.video.remove();
-  clearTimeout(feed.timer);
 }
 
-async function prepareCamera() {
-  const existing = panelCamera();
-  let stream;
+function stopFeeds() {
+  for (const id of liveFeeds.keys()) endFeed(id);
+}
+
+function viewportBox() {
+  const bounds = screenRect(document.documentElement);
+  return {x: bounds.x, y: bounds.y, width: Math.round(innerWidth * devicePixelRatio),
+    height: Math.round(innerHeight * devicePixelRatio)};
+}
+
+function markRegion(rect) {
+  regionMark?.remove();
+  regionMark = null;
+  if (!rect || recording || !['x', 'y', 'width', 'height'].every(key => Number.isFinite(rect[key]))) return;
+  const viewport = viewportBox();
+  regionMark = document.createElement('div');
+  regionMark.className = 'tribo-region-mark';
+  regionMark.setAttribute('aria-hidden', 'true');
+  Object.assign(regionMark.style, {left: (rect.x - viewport.x) / devicePixelRatio + 'px',
+    top: (rect.y - viewport.y) / devicePixelRatio + 'px',
+    width: rect.width / devicePixelRatio + 'px', height: rect.height / devicePixelRatio + 'px'});
+  document.body.append(regionMark);
+}
+
+globalEventBus.on('tribo:window-closing', win => {
+  if (win.appId !== recorderId) return;
+  markRegion(null);
+  stopFeeds();
+  if (recording) void api('stop').catch(() => {});
+});
+
+async function attachFeed(id, stream) {
+  endFeed(id);
+  const video = document.createElement('video');
+  video.className = 'tribo-capture-feed';
+  video.muted = true;
+  video.playsInline = true;
+  video.srcObject = stream;
+  document.body.append(video);
+  const canvas = document.createElement('canvas');
+  const feed = {video, canvas, context: canvas.getContext('2d')};
+  liveFeeds.set(id, feed);
   try {
-    stream = existing ? new MediaStream([existing.clone()]) : await navigator.mediaDevices.getUserMedia({
-      video: {width: {ideal: 640}, height: {ideal: 480}, frameRate: {ideal: 12}}, audio: false
+    await video.play();
+    if (liveFeeds.get(id) !== feed) throw Error('A fonte foi encerrada.');
+    return feed;
+  } catch (error) {
+    if (liveFeeds.get(id) === feed) endFeed(id);
+    throw error;
+  }
+}
+
+async function prepareCamera(id) {
+  const existing = panelCamera();
+  try {
+    const stream = existing ? new MediaStream([existing.clone()]) : await navigator.mediaDevices.getUserMedia({
+      video: {width: {ideal: 640}, height: {ideal: 480}, frameRate: {ideal: 15}}, audio: false
     });
+    await attachFeed(id, stream);
+    return {label: stream.getVideoTracks()[0].label || 'Câmera do painel'};
   } catch (error) {
     const problems = {NotAllowedError: 'Autorize a câmera no painel superior do Tribo.',
       NotFoundError: 'Nenhuma câmera foi detectada pelo Firefox.',
       NotReadableError: 'A câmera está ocupada ou indisponível.'};
-    throw Error(problems[error.name] || 'Não foi possível abrir a câmera do painel.');
-  }
-  const video = document.createElement('video');
-  video.muted = true;
-  video.playsInline = true;
-  video.srcObject = stream;
-  const canvas = document.createElement('canvas');
-  const feed = {video, canvas, context: canvas.getContext('2d')};
-  try {
-    await video.play();
-    canvas.width = Math.min(480, video.videoWidth || 480);
-    canvas.height = Math.max(2, Math.round(canvas.width * (video.videoHeight || 360) / (video.videoWidth || 480)));
-    return feed;
-  } catch {
-    endCamera(feed);
-    throw Error('A câmera foi autorizada, mas não entregou imagem.');
+    throw Error(problems[error.name] || 'Não foi possível receber imagem da câmera do painel.');
   }
 }
 
-function sendCamera(feed) {
-  if (cameraFeed !== feed || !recording) return;
-  const started = performance.now();
-  feed.context.drawImage(feed.video, 0, 0, feed.canvas.width, feed.canvas.height);
-  const jpeg = feed.canvas.toDataURL('image/jpeg', .65).split(',', 2)[1];
-  api('cameraFrame', {jpeg}).then(() => {
-    if (cameraFeed === feed) feed.timer = setTimeout(() => sendCamera(feed), Math.max(0, 83 - (performance.now() - started)));
-  }).catch(async error => {
-    if (cameraFeed !== feed) return;
-    endCamera(feed);
-    try { await api('stop'); } catch { /* Surface the camera error first. */ }
-    PajeToast.show({type: 'error', title: 'Câmera', message: error.message});
+function connectWindow(id) {
+  if (!navigator.mediaDevices?.getDisplayMedia) throw Error('O Firefox desta sessão não oferece seleção de janelas.');
+  if (document.querySelector('.tribo-window-capture')) throw Error('Já há uma seleção de janela aberta.');
+  return new Promise((resolve, reject) => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'tribo-window-capture';
+    dialog.setAttribute('aria-label', 'Conectar uma janela do sistema');
+    const description = document.createElement('p');
+    description.textContent = 'Escolha uma janela no seletor do Firefox. Aplicativos que são quadros do Tribo usam a fonte Recorte de janela.';
+    const choose = document.createElement('button');
+    choose.textContent = 'Escolher janela…';
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Cancelar';
+    dialog.append(description, choose, cancel);
+    document.body.append(dialog);
+    cancel.onclick = () => dialog.close();
+    let choosing = false;
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      if (!choosing) resolve(null);
+    }, {once: true});
+    choose.onclick = async () => {
+      choosing = true;
+      dialog.close();
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia({video: {displaySurface: 'window',
+          frameRate: {ideal: 15, max: 30}}, audio: false});
+        const track = stream.getVideoTracks()[0];
+        if (!track || track.getSettings().displaySurface !== 'window') {
+          throw Error('Escolha uma janela do sistema. O Firefox não confirmou o tipo de fonte escolhido.');
+        }
+        await attachFeed(id, stream);
+        resolve({label: track.label || 'Janela do sistema'});
+      } catch (error) {
+        stream?.getTracks().forEach(track => track.stop());
+        if (error.name === 'NotAllowedError') resolve(null);
+        else reject(error);
+      }
+    };
+    dialog.showModal();
   });
 }
 
-async function capture(recorder, scene, action) {
-  if (!scene || windows.overview) throw Error('Escolha a fonte da cena.');
-  const preview = action === 'preview';
-  const kind = scene.kind || 'window';
-  const target = kind === 'window' ? choices().find(win => sourceKey(win) === scene.source) : null;
-  const frame = target && mounted(target);
-  if (kind === 'window' && !frame) throw Error('Abra a janela da cena ou selecione outra fonte.');
-  if (preview && target?.minimized) throw Error('Restaure a janela para ver a prévia.');
-  if (kind === 'region' && !scene.region) throw Error('Marque a área que deseja gravar.');
-  if (!['window', 'desktop', 'region'].includes(kind)) throw Error('Fonte inválida.');
+function frameOf(feed) {
+  const {video, canvas, context} = feed;
+  const track = video.srcObject?.getVideoTracks()[0];
+  if (!track || track.readyState !== 'live' || !video.videoWidth) throw Error('A fonte de vídeo foi encerrada.');
+  const width = Math.min(960, video.videoWidth);
+  const height = Math.max(2, Math.round(width * video.videoHeight / video.videoWidth));
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  context.drawImage(video, 0, 0, width, height);
+  return canvas.toDataURL('image/jpeg', .68).split(',', 2)[1];
+}
 
-  let feed;
+function sendFeed(id, feed) {
+  if (liveFeeds.get(id) !== feed || !recording) return;
+  const started = performance.now();
   try {
-    if (!preview) {
-      if (scene.camera === 'browser') feed = await prepareCamera();
-      if (!recorder.minimized) windows.toggleMinimize(recorder.id);
-      if (target) windows.focus(target.id);
-      await settle();
+    const jpeg = frameOf(feed);
+    api('cameraFrame', {jpeg, layer: id}).then(() => {
+      if (liveFeeds.get(id) === feed) feed.timer = setTimeout(() => sendFeed(id, feed), Math.max(0, 83 - (performance.now() - started)));
+    }).catch(error => feedFailed(id, feed, error));
+  } catch (error) {
+    feedFailed(id, feed, error);
+  }
+}
+
+function feedFailed(id, feed, error) {
+  if (liveFeeds.get(id) !== feed) return;
+  endFeed(id);
+  PajeToast.show({type: 'error', title: 'Fonte de gravação', message: error.message});
+}
+
+function resolveLayer(layer, {preview = false} = {}) {
+  const viewport = viewportBox();
+  const target = layer.kind === 'crop' ? choices().find(win => sourceKey(win) === layer.source) : null;
+  const frame = target && mounted(target);
+  if (layer.kind === 'crop' && !frame) throw Error('Abra a janela do recorte.');
+  if (preview && target?.minimized) throw Error('Restaure a janela para ver o recorte.');
+  const box = layer.kind === 'desktop' ? viewport : layer.kind === 'region' ? layer.region : frame && screenRect(frame);
+  if (!box) throw Error('Selecione a região da fonte.');
+  const x = Math.max(viewport.x, box.x, 0), y = Math.max(viewport.y, box.y, 0);
+  const width = Math.min(viewport.x + viewport.width, box.x + box.width) - x;
+  const height = Math.min(viewport.y + viewport.height, box.y + box.height) - y;
+  if (width < 32 || height < 32) throw Error('A fonte está fora da área visível.');
+  return {x, y, width, height};
+}
+
+async function previewLayer(layer) {
+  if (layer.kind === 'window' || (layer.kind === 'camera' && layer.source === 'browser')) {
+    const feed = liveFeeds.get(layer.id);
+    return feed ? {jpeg: frameOf(feed)} : null;
+  }
+  if (layer.kind === 'camera') return null;
+  return api('preview', resolveLayer(layer, {preview: true}));
+}
+
+async function compose(recorder, scene) {
+  if (windows.overview || !scene?.layers?.length) throw Error('Adicione fontes à cena.');
+  const prepared = [];
+  try {
+    for (const layer of scene.layers) {
+      if (layer.kind === 'camera' && layer.source === 'browser' && !liveFeeds.has(layer.id)) {
+        await prepareCamera(layer.id);
+        prepared.push(layer.id);
+      }
+      if (layer.kind === 'window' && !liveFeeds.has(layer.id)) throw Error('Conecte a janela do sistema antes de gravar.');
     }
-    const bounds = screenRect(document.documentElement);
-    const viewport = {x: bounds.x, y: bounds.y, width: Math.round(innerWidth * devicePixelRatio),
-      height: Math.round(innerHeight * devicePixelRatio)};
-    const rect = kind === 'desktop' ? viewport : kind === 'region' ? scene.region : screenRect(frame);
-    const originX = Math.max(viewport.x, rect.x, 0);
-    const originY = Math.max(viewport.y, rect.y, 0);
-    const right = Math.min(viewport.x + viewport.width, rect.x + rect.width);
-    const bottom = Math.min(viewport.y + viewport.height, rect.y + rect.height);
-    if (right - originX < 32 || bottom - originY < 32) throw Error('A fonte está fora da área visível.');
-    const area = {x: originX, y: originY, width: right - originX, height: bottom - originY};
-    const result = await api(action, preview ? {...area, format: scene.format} : {...scene, ...area});
-    if (feed) {
-      cameraFeed = feed;
-      sendCamera(feed);
+    markRegion(null);
+    if (!recorder.minimized) windows.toggleMinimize(recorder.id);
+    const onlyCrop = scene.layers.length === 1 && scene.layers[0].kind === 'crop' && scene.layers[0];
+    const target = onlyCrop && choices().find(win => sourceKey(win) === onlyCrop.source);
+    if (target) windows.focus(target.id);
+    await settle();
+    const layers = scene.layers.map(layer => ['camera', 'window'].includes(layer.kind) ? layer
+      : {...layer, region: resolveLayer(layer)});
+    const result = await api('start', {...scene, layers});
+    for (const layer of layers) {
+      const feed = liveFeeds.get(layer.id);
+      if (feed && (layer.kind === 'window' || (layer.kind === 'camera' && layer.source === 'browser'))) {
+        feed.sending = true;
+        sendFeed(layer.id, feed);
+      }
     }
     return result;
   } catch (error) {
-    if (feed) endCamera(feed);
-    if (!preview) windows.focus(recorder.id);
+    for (const id of prepared) endFeed(id);
+    windows.focus(recorder.id);
     throw error;
   }
 }
@@ -261,9 +383,15 @@ window.addEventListener('message', async event => {
     const {action, value} = message;
     if (action === 'sources') reply.result = choices().map(win => ({value: sourceKey(win), label: win.title}));
     else if (action === 'selectRegion') reply.result = await selectRegion(recorder);
-    else if (action === 'start' || action === 'preview') reply.result = await capture(recorder, value, action);
+    else if (action === 'start') reply.result = await compose(recorder, value);
+    else if (action === 'previewLayer') reply.result = await previewLayer(value);
+    else if (action === 'markRegion') { markRegion(value); reply.result = null; }
+    else if (action === 'connectWindow') reply.result = await connectWindow(value);
+    else if (action === 'connectCamera') reply.result = await prepareCamera(value);
+    else if (action === 'disconnectLayer') { endFeed(value); reply.result = null; }
+    else if (action === 'resetPreview') { markRegion(null); stopFeeds(); reply.result = null; }
     else if (action === 'config') reply.result = await config();
-    else if (action === 'stop') { endCamera(); reply.result = await api('stop'); }
+    else if (action === 'stop') { stopFeeds(); reply.result = await api('stop'); }
     else if (['status', 'save', 'remove'].includes(action)) reply.result = await api(action, value);
     else throw Error('Ação inválida.');
   } catch (error) {

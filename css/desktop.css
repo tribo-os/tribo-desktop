@@ -145,3 +145,27 @@ dialog.beethoven-recorder {
   background: rgb(96 165 250 / .18);
   pointer-events: none;
 }
+
+.tribo-region-mark {
+  position: fixed;
+  z-index: 2147483000;
+  outline: 2px dashed #47a3ff;
+  box-shadow: 0 0 0 1px #12284b;
+  pointer-events: none;
+}
+.tribo-capture-feed {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.tribo-window-capture {
+  max-width: min(30rem, 90vw);
+  padding: 1rem;
+  border: 1px solid var(--paje-color-border);
+  border-radius: .5rem;
+  background: var(--paje-color-bg);
+  color: var(--paje-color-text);
+}
+.tribo-window-capture button { margin-right: .5rem; }
