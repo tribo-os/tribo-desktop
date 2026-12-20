@@ -71,6 +71,7 @@ paje-windows {
   border-top-left-radius: inherit;
   border-top-right-radius: inherit;
   border-bottom: 1px solid var(--paje-color-border-subtle);
+  touch-action: none;
   cursor: grab;
   color: var(--paje-color-text-muted);
 }

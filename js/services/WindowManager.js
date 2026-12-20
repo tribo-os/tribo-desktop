@@ -331,6 +331,19 @@ export class WindowManager {
     this.focus(id);
   }
 
+  restoreForDrag(id, x, y) {
+    const win = this.find(id);
+    if (!win?.maximized || win.minimized) return false;
+    Object.assign(win, { maximized: false, restoringDrag: true, tile: null, x, y });
+    this.emit();
+    return true;
+  }
+
+  finishRestoreDrag(id) {
+    const win = this.find(id);
+    if (win) delete win.restoringDrag;
+  }
+
   arrow(id,direction,shift){
     const win=this.find(id);
     if(!win||win.minimized)return;

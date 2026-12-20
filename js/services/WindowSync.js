@@ -165,10 +165,10 @@ export function connect(manager,refresh){
         }
         w.space=row.space??0;
         remember(w,row.view);
-        if(!w.pendingBounds)place(w,row.bounds,row.tile);
+        if(!w.pendingBounds&&!w.restoringDrag)place(w,row.bounds,row.tile);
         w.sourceBounds=row.bounds;
         w.minimized=row.min;
-        w.maximized=row.max;
+        if(!w.restoringDrag)w.maximized=row.max;
         if(row.key===focus && (focus!==lastFocus||manager.active?.remoteKey)){
           w.z=++manager.topZ;
           manager.activeId=w.id;
@@ -202,6 +202,15 @@ export function connect(manager,refresh){
         send({op:op==='min'&&w.minimized?'focus':op,key:w.remoteKey});
       };
     }
+    const restoreForDrag=manager.restoreForDrag.bind(manager);
+    manager.restoreForDrag=(id,x,y)=>{
+      const w=manager.find(id);
+      if(!w?.remoteKey||manager.replaying)return restoreForDrag(id,x,y);
+      if(socket?.readyState!==WebSocket.OPEN || !restoreForDrag(id,x,y))return false;
+      send({op:'max',key:w.remoteKey});
+      send({op:'bounds',key:w.remoteKey,bounds:bounds(w),tile:null});
+      return true;
+    };
     window.addEventListener('resize',()=>send({op:'snapshot'}));
   }else setInterval(()=>{if(socket?.readyState===1)publish();},100);
   function start(){

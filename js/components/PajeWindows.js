@@ -373,33 +373,56 @@ export class PajeWindows extends PajeElement {
       if (!event.isPrimary || event.button !== 0 || event.target.closest('[data-act]')) return;
 
       const win = windows.find(id);
-      if (!win || win.maximized) return;
+      if (!win || win.minimized || win.openingGraphic) return;
 
-      let tile='';
-      const startX = event.clientX - win.x;
-      const startY = event.clientY - win.y;
-
-      const buraco = element.querySelector('[data-hole]');
+      const startsMaximized = win.maximized;
+      const box = element.getBoundingClientRect();
+      const layer = element.parentElement.getBoundingClientRect();
+      const relativeX = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+      const titleOffset = event.clientY - box.top;
+      let offsetX = event.clientX - win.x;
+      let offsetY = event.clientY - win.y;
+      if (startsMaximized) {
+        offsetX = layer.left + win.width * relativeX;
+        offsetY = layer.top + titleOffset;
+      }
+      let tile = '', dragging = false;
+      const hole = element.querySelector('[data-hole]');
 
       const onMove = (move) => {
-        const target=edge(move.clientX,move.clientY);
-        if(target!==tile){tile=target;preview(tile)}
-        const x = Math.max(-win.width + 120, move.clientX - startX);
-        const y = Math.max(0, Math.min(window.innerHeight - 60, move.clientY - startY));
-        windows.move(id, x, y);
-        element.style.left = `${x}px`;
-        element.style.top = `${y}px`;
-        // A janela nativa vem junto, no mesmo gesto.
-        if (buraco) windows.placeNative(id, buraco);
+        const current = windows.find(id);
+        if (!current || current.minimized) return;
+        if (!dragging) {
+          const dx = move.clientX - event.clientX;
+          const dy = move.clientY - event.clientY;
+          if (startsMaximized ? dy < 6 : Math.hypot(dx, dy) < 4) return;
+        }
+        const x = Math.max(-current.width + 120, move.clientX - offsetX);
+        const y = Math.max(0, Math.min(window.innerHeight - 60, move.clientY - offsetY));
+        if (current.maximized) {
+          if (dragging || !startsMaximized || !windows.restoreForDrag(id, x, y)) return;
+        } else {
+          windows.move(id, x, y);
+        }
+        dragging = true;
+        applyBounds(element, current);
+        if (hole) windows.placeNative(id, hole);
+
+        const target = edge(move.clientX, move.clientY);
+        if (target !== tile) {
+          tile = target;
+          preview(tile);
+        }
       };
 
-      this.withVeil(element, bar, event.pointerId, onMove, (commit,release)=>{
+      this.withVeil(element, bar, event.pointerId, onMove, (commit, release) => {
+        if (commit) onMove(release);
         preview('');
-        if(!commit||Math.hypot(release.clientX-event.clientX,release.clientY-event.clientY)<4)return;
-        tile=edge(release.clientX,release.clientY);
-        if(!tile)return;
-        if(tile==='max')windows.toggleMaximize(id);
-        else windows.snap(id,tile);
+        if (!dragging || !windows.find(id)) return;
+        if (startsMaximized) windows.finishRestoreDrag(id);
+        if (!commit) return;
+        if (tile === 'max') windows.toggleMaximize(id);
+        else if (tile) windows.snap(id, tile);
       });
     });
   }
