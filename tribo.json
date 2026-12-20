@@ -3,7 +3,7 @@
   "uuid": "7a3c9e12-b4f0-5d81-a2c6-e8f0914b3d22",
   "id": "tribo-os--7a3c9e12b4f05d81a2c6e8f0914b3d22",
   "nome": "Tribo Desktop",
-  "versao": "1.0.24",
+  "versao": "1.0.25",
   "categoria": "Sistema",
   "descricao": "Área de trabalho do Tribo OS (barra superior, leque Tesseract 4D, dock, janelas e HUD) atualizável pela Loja.",
   "licenca": "BSD-2-Clause",

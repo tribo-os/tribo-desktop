@@ -14,6 +14,9 @@ from tempfile import NamedTemporaryFile, mkdtemp
 BASE = Path('/usr/local/lib/firefox')
 BACKUPS = Path('/var/backups')
 SOURCE = Path(__file__).resolve().parent
+APP_ID = 'tribo-os--7a3c9e12b4f05d81a2c6e8f0914b3d22'
+STORE_APPS = Path('/usr/tribo/apps')
+STORE_REPO = 'tribo-os/tribo-desktop'
 START = '  // BEGIN TRIBO CAPTURE\n'
 END = '  // END TRIBO CAPTURE\n'
 ANCHOR = '  Services.obs.addObserver(function (win) {'
@@ -39,6 +42,31 @@ def read(path):
     if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
         raise ValueError(f'Arquivo inesperado: {path}')
     return path.read_bytes(), stat.S_IMODE(info.st_mode)
+
+
+def verify_store_installation():
+    """Use only the protected, signed package installed by the Tribo Store."""
+    for directory in (STORE_APPS.parent, STORE_APPS):
+        trusted_directory(directory)
+    root = (STORE_APPS / APP_ID).resolve(strict=True)
+    if root.parent != STORE_APPS or (root.name != APP_ID and not root.name.startswith('.versao-')):
+        raise ValueError('A atualização precisa vir da instalação oficial do Tribo Desktop.')
+    trusted_directory(root)
+    if SOURCE != root / 'quiosque':
+        raise ValueError('A atualização foi aberta fora da cópia instalada pela Loja.')
+    for directory in (SOURCE, SOURCE / 'capture'):
+        trusted_directory(directory)
+    raw, _ = read(root / '.origem-git.json')
+    if not raw:
+        raise ValueError('Instale o Tribo Desktop do catálogo assinado da Loja.')
+    receipt = json.loads(raw)
+    if (receipt.get('id') != APP_ID or receipt.get('publicador') != 'tribo-os'
+            or receipt.get('repositorio') != STORE_REPO or receipt.get('tipo') != 'sistema'):
+        raise ValueError('A origem da atualização do quiosque não foi confirmada.')
+    for asset in (SOURCE / 'paje-capture.cfg', *(SOURCE / 'capture' / name for name in MODULES)):
+        data, _ = read(asset)
+        if data is None:
+            raise ValueError('Os arquivos de captura da revisão instalada estão incompletos.')
 
 
 def content(current):
@@ -153,16 +181,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--aplicar', action='store_true')
+    mode.add_argument('--aplicar-pela-loja', action='store_true')
     mode.add_argument('--restaurar', type=Path, metavar='BACKUP')
     args = parser.parse_args()
     if not sys.platform.startswith('freebsd') or os.geteuid() != 0:
         parser.error('Execute na instalação do Tribo OS com uma conta administrativa.')
     try:
+        if args.aplicar_pela_loja:
+            verify_store_installation()
         with locked() as folder:
             if args.restaurar:
                 restore(args.restaurar)
             else:
-                apply(folder, verify=not args.aplicar)
+                apply(folder, verify=not (args.aplicar or args.aplicar_pela_loja))
     except (OSError, ValueError, KeyError, UnicodeError) as error:
         parser.exit(1, f'{error}\n')
 

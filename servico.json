@@ -1,0 +1,7 @@
+{
+  "id": "tribo-captura-quiosque",
+  "name": "Captura de aplicativos do Tribo",
+  "description": "Instala o módulo do Firefox usado para capturar quadros internos do Tribo Desktop.",
+  "check_path": "/usr/local/lib/firefox/tribo-capture/TriboCaptureParent.sys.mjs",
+  "setup_cmd": "/usr/local/bin/python3.12 -I -B /usr/tribo/apps/tribo-os--7a3c9e12b4f05d81a2c6e8f0914b3d22/quiosque/atualizar-captura.py --aplicar-pela-loja"
+}
