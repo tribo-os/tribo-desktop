@@ -1,5 +1,3 @@
-import {openRecorder} from './services/ScreenRecorder.js?v=4';
-import {startDockIntro} from './services/DockIntro.js';
 import {bindArrows} from './services/WindowKeys.js';
 import {art} from './services/AppArt.js';
 import {appIcon} from '/loja/icones.js';
@@ -255,15 +253,6 @@ export class PajeDesktop {
     const host = document.querySelector('#paje-desktop-icons');
     if (!host) return;
 
-    globalEventBus.on('paje:trash-changed', () => this.refreshTrashCount());
-    globalEventBus.on('paje:trash-view-ready', () => this.paintTrashCount());
-    window.addEventListener('message', event => {
-      if (event.data?.type === 'paje:drag-start' && Array.isArray(event.data.paths)) {
-        window.__pajeDraggedPaths = event.data.paths;
-      } else if (event.data?.type === 'paje:drag-end') {
-        setTimeout(() => { window.__pajeDraggedPaths = []; }, 250);
-      }
-    });
     this.renderIcons();
     document.querySelector('#paje-surface')?.addEventListener('contextmenu', event => {
       if (event.target.closest('.paje-desk-icon')) return;
@@ -273,38 +262,32 @@ export class PajeDesktop {
   }
 
   async refreshTrashCount() {
-    const revision = this.trashRevision = (this.trashRevision || 0) + 1;
+    const trashBtn = document.querySelector('#paje-desktop-trash');
+    if (!trashBtn) return;
     try {
-      const response = await fetch('/api/apps/service-workspace.files/pastas?path=.Trash', {
-        credentials: 'include', cache: 'no-store'
-      });
-      if (!response.ok) return;
-      const items = await response.json();
-      if (!Array.isArray(items) || revision !== this.trashRevision) return;
-      this.trashCount = items.length;
-      this.paintTrashCount();
-    } catch {}
-  }
-
-  paintTrashCount() {
-    const count = this.trashCount;
-    if (count === undefined) return;
-    const label = count ? `Lixeira (${count} ${count === 1 ? 'item' : 'itens'})` : 'Lixeira (vazia)';
-    for (const button of document.querySelectorAll('#paje-desktop-trash, .paje-dock-shortcut[data-library=".Trash"]')) {
-      const badge = button.querySelector('.paje-trash-badge');
+      const res = await fetch('/api/apps/saci/pastas?path=.Trash', { credentials: 'include', cache: 'no-store' });
+      if (!res.ok) return;
+      const items = await res.json();
+      const count = Array.isArray(items) ? items.length : 0;
+      const badge = trashBtn.querySelector('#paje-trash-badge');
       if (badge) {
         badge.textContent = String(count);
         badge.hidden = count === 0;
       }
-      button.classList.toggle('is-full', count > 0);
-      button.title = label;
-      button.setAttribute('aria-label', label);
-    }
+      trashBtn.classList.toggle('is-full', count > 0);
+      trashBtn.title = count > 0
+        ? `Lixeira (${count} ${count === 1 ? 'item' : 'itens'}) — arraste para excluir ou dê duplo clique para abrir`
+        : 'Arraste arquivos aqui para excluir ou dê duplo clique para abrir a Lixeira';
+    } catch {}
   }
 
   renderIcons() {
     const host = document.querySelector('#paje-desktop-icons');
     if (!host) return;
+    if (host.querySelector('#paje-desktop-trash')) {
+      this.refreshTrashCount();
+      return;
+    }
     host.innerHTML = `
       <button type="button" class="paje-desk-icon is-trash" id="paje-desktop-trash" data-trash="true" style="--accent: #ef4444" title="Arraste arquivos aqui para excluir ou dê duplo clique para abrir a Lixeira">
         <span class="paje-desk-icon-art">
@@ -317,6 +300,20 @@ export class PajeDesktop {
 
     const trashBtn = host.querySelector('#paje-desktop-trash');
     if (!trashBtn) return;
+
+    if (!this._trashBusBound) {
+      this._trashBusBound = true;
+      globalEventBus.on('paje:trash-changed', () => this.refreshTrashCount());
+      window.addEventListener('message', (event) => {
+        if (event.data?.type === 'paje:trash-changed') {
+          globalEventBus.emit('paje:trash-changed');
+        } else if (event.data?.type === 'paje:drag-start' && Array.isArray(event.data.paths)) {
+          window.__pajeDraggedPaths = event.data.paths;
+        } else if (event.data?.type === 'paje:drag-end') {
+          setTimeout(() => { window.__pajeDraggedPaths = []; }, 250);
+        }
+      });
+    }
 
     const openTrash = () => {
       const saciApp = APPS.find(a => a.id === 'web-saci' || a.id === 'saci');
@@ -334,7 +331,7 @@ export class PajeDesktop {
 
     const emptyTrash = async () => {
       try {
-        const res = await fetch('/api/apps/service-workspace.files/operacoes', {
+        const res = await fetch('/api/apps/saci/operacoes', {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
@@ -418,7 +415,7 @@ export class PajeDesktop {
       } else {
         for (const path of paths) {
           try {
-            await fetch('/api/apps/service-workspace.files/operacoes', {
+            await fetch('/api/apps/saci/operacoes', {
               method: 'POST',
               credentials: 'include',
               headers: { 'Content-Type': 'application/json' },
@@ -430,7 +427,6 @@ export class PajeDesktop {
       }
     });
 
-    this.paintTrashCount();
     this.refreshTrashCount();
   }
 
@@ -532,8 +528,7 @@ export class PajeDesktop {
       }
       if (event.key === 'F12') {
         event.preventDefault();
-        if (!event.repeat) void openRecorder();
-        return;
+        return desktopState.toggleMode();
       }
 
       if (event.altKey && event.key === 'Tab') {
@@ -577,8 +572,6 @@ document.addEventListener('DOMContentLoaded', () => {
     store.openOnDevice=()=>openOnDevice('loja',store.name);
   }
   window.pajeDesktop = new PajeDesktop();
-  startDockIntro(document.querySelector('paje-panel .paje-panel'), () => desktopState.get('mode') === 'desktop');
-
   // Signal only after the first desktop frame is actually drawn.
   const ready = () => location.protocol !== 'https:' && requestAnimationFrame(() => requestAnimationFrame(() =>
     fetch('/api/boot/ready',{method:'POST',headers:{'X-Tribo-Boot':'ready'}}).catch(()=>{})));
@@ -631,17 +624,7 @@ window.addEventListener('message', async event => {
     globalEventBus.emit('tribo:catalog-changed',event.data);
     return;
   }
-  if (store && event.source===store.contentWindow && event.origin===location.origin
-      && event.data?.type==='tribo:reload-desktop') {
-    location.reload();
-    return;
-  }
   if (!store || event.source !== store.contentWindow || event.origin !== location.origin || event.data?.type !== 'saci:abrir-web') return;
-  if (event.data.id==='tribo-os--46e84829dab14474aef30cfd8e479756') {
-    await graphicApps();
-    if (appById('terminal')) windows.open('terminal');
-    return;
-  }
   await registerWebApps();
   const entry=appById('web-'+event.data.id);
   if(entry) windows.open(entry.id);
@@ -727,8 +710,7 @@ async function listenForLaunch(){
       const native=id.startsWith('externo-');
       if(native)await graphicApps();
       else await registerWebApps();
-      const target=id==='tribo-os--46e84829dab14474aef30cfd8e479756'?'terminal':id;
-      const app=appById(native || target==='loja' || target==='terminal' ? target : 'web-'+target);
+      const app=appById(native || id==='loja' ? id : 'web-'+id);
       if(app && !document.querySelector('dialog[open] iframe[title="Tribo OS"]')){
         const win=windows.open(app.id);
         await new Promise(resolve=>requestAnimationFrame(resolve));
